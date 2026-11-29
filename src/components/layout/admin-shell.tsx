@@ -13,6 +13,7 @@ import {
   PackageIcon,
   ReceiptTextIcon,
   SettingsIcon,
+  StarIcon,
   StoreIcon,
   WalletIcon,
   type LucideIcon,
@@ -29,7 +30,7 @@ import { useTRPC } from "@/trpc/client";
 
 export type AdminShellUser = { name: string; email: string };
 
-type Counts = { orders: number; stock: number };
+type Counts = { orders: number; stock: number; reviews: number };
 
 type NavItem = {
   href: string;
@@ -44,6 +45,7 @@ const DRAWER_ITEMS: NavItem[] = [
   { href: "/admin/kategori", label: "Kategori", icon: LayoutGridIcon },
   { href: "/admin/stok", label: "Stok", icon: ListIcon, count: "stock" },
   { href: "/admin/pesanan", label: "Pesanan", icon: ReceiptTextIcon, count: "orders" },
+  { href: "/admin/ulasan", label: "Ulasan", icon: StarIcon, count: "reviews" },
   { href: "/admin/transaksi", label: "Transaksi", icon: WalletIcon },
   { href: "/admin/laporan", label: "Laporan penjualan", icon: FileTextIcon },
   { href: "/admin/pengaturan", label: "Pengaturan toko", icon: SettingsIcon },
@@ -66,11 +68,13 @@ function isActive(pathname: string | null, href: string) {
 export function useAdminCounts() {
   const trpc = useTRPC();
   const { data } = useQuery(trpc.admin.finance.dashboard.queryOptions());
+  const { data: unreplied } = useQuery(trpc.admin.reviews.unrepliedCount.queryOptions());
   return {
     awaiting: data?.awaitingConfirmation ?? 0,
     counts: {
       orders: (data?.awaitingConfirmation ?? 0) + (data?.inProcess ?? 0),
       stock: data?.lowStock.length ?? 0,
+      reviews: unreplied ?? 0,
     } satisfies Counts,
   };
 }
