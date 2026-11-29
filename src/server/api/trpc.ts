@@ -43,7 +43,7 @@ export const customerProcedure = authedProcedure.use(({ ctx, next }) => {
   if (ctx.user.role === "admin") {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "Fitur ini hanya untuk akun customer",
+      message: "Fitur ini hanya untuk akun pelanggan",
     });
   }
   return next();

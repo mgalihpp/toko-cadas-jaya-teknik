@@ -22,7 +22,7 @@ export const storeSettingsSchema = z.object({
   email: z.union([z.literal(""), z.email("Format email tidak valid").max(120)]),
   paymentWindowHours: z
     .number("Batas waktu wajib diisi")
-    .int("Batas waktu harus bilangan bulat")
+    .int("Batas waktu harus berupa angka tanpa koma")
     .min(1, "Minimal 1 jam")
     .max(168, "Maksimal 168 jam (7 hari)"),
   openingHours: z.string().trim().max(300, "Jam operasional maksimal 300 karakter"),

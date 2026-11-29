@@ -94,7 +94,7 @@ export const adminStockRouter = createTRPCRouter({
         if (input.newPhysical < product.stockLocked) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `Stok fisik tidak boleh di bawah stok terkunci (${product.stockLocked})`,
+            message: `Stok tidak boleh kurang dari ${product.stockLocked}, karena sebanyak itu sedang dipesan pelanggan`,
           });
         }
         const change = input.newPhysical - product.stockPhysical;

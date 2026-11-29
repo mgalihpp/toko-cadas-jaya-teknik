@@ -44,12 +44,12 @@ export function adjustStockSchema(stockPhysical: number, stockLocked: number) {
         ctx.addIssue({
           code: "custom",
           path: ["amount"],
-          message: `Stok fisik tidak boleh di bawah stok terkunci (${stockLocked})`,
+          message: `Stok tidak boleh kurang dari ${stockLocked}, karena sebanyak itu sedang dipesan pelanggan`,
         });
         return z.NEVER;
       }
       if (newPhysical === stockPhysical) {
-        ctx.addIssue({ code: "custom", path: ["amount"], message: "Stok tidak berubah" });
+        ctx.addIssue({ code: "custom", path: ["amount"], message: "Jumlah stok belum diubah" });
         return z.NEVER;
       }
       return {

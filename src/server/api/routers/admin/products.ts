@@ -57,7 +57,7 @@ async function assertSkuFree(db: Db, sku: string | null, ignoreId?: string) {
     .from(products)
     .where(and(eq(products.sku, sku), ignoreId ? ne(products.id, ignoreId) : undefined));
   if (hit) {
-    throw new TRPCError({ code: "CONFLICT", message: "SKU sudah dipakai produk lain" });
+    throw new TRPCError({ code: "CONFLICT", message: "Kode produk (SKU) sudah dipakai produk lain" });
   }
 }
 

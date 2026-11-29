@@ -25,7 +25,7 @@ export function useOrderActions() {
 
   return {
     confirmTransfer: useMutation(
-      trpc.admin.orders.confirmTransfer.mutationOptions(handlers("Pembayaran diterima. Stok diperbarui."))
+      trpc.admin.orders.confirmTransfer.mutationOptions(handlers("Pembayaran diterima. Stok sudah dikurangi."))
     ),
     rejectTransfer: useMutation(
       trpc.admin.orders.rejectTransfer.mutationOptions(
@@ -39,7 +39,7 @@ export function useOrderActions() {
       trpc.admin.orders.advance.mutationOptions(handlers("Status pesanan diperbarui"))
     ),
     cancel: useMutation(
-      trpc.admin.orders.cancel.mutationOptions(handlers("Pesanan dibatalkan, stok dilepas"))
+      trpc.admin.orders.cancel.mutationOptions(handlers("Pesanan dibatalkan. Barang kembali tersedia."))
     ),
   };
 }

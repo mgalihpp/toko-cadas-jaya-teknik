@@ -26,8 +26,8 @@ export type NotificationItem = {
 };
 
 const STATUS_COPY = {
-  dibayar: ["Pembayaran dikonfirmasi", "dikonfirmasi Owner."],
-  diproses: ["Pesanan diproses", "sedang disiapkan Owner."],
+  dibayar: ["Pembayaran dikonfirmasi", "dikonfirmasi toko."],
+  diproses: ["Pesanan diproses", "sedang disiapkan toko."],
   selesai: ["Pesanan selesai", "sudah selesai. Terima kasih sudah berbelanja."],
   dibatalkan: ["Pesanan dibatalkan", "dibatalkan."],
 } as const;

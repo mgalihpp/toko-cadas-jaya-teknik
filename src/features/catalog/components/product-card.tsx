@@ -131,7 +131,7 @@ export function ProductCard({
         </p>
         {soldOut ? null : (
           <p className={cn("text-xs leading-[1.35] font-medium", used ? "text-warning" : "text-ink-500")}>
-            {used ? `Sisa ${product.available} unit` : `Stok ${product.available}`}
+            {used ? `Sisa ${product.available} unit` : `Tersedia ${product.available}`}
           </p>
         )}
       </div>

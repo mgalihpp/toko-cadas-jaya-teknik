@@ -82,7 +82,7 @@ function buildSteps(order: Order, rejected: Order["payments"][number] | undefine
       });
       steps.push({
         key: "konfirmasi",
-        label: "Menunggu konfirmasi Owner",
+        label: "Menunggu konfirmasi toko",
         note: idx === 1 ? "Sedang dicek" : undefined,
         state: idx === 1 ? "current" : "done",
       });
@@ -161,7 +161,7 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
         title: "Bukti ditolak",
         titleTone: "text-error",
         icon: <TriangleAlertIcon className="size-5 shrink-0 text-error" strokeWidth={2} />,
-        body: `Bukti transfer ditolak.${note ? ` Catatan Owner: "${note}"` : ""} Unggah ulang bukti yang benar.`,
+        body: `Bukti transfer ditolak.${note ? ` Catatan toko: "${note}"` : ""} Unggah ulang bukti yang benar.`,
       }
     : order.status === "menunggu_konfirmasi"
       ? {
@@ -169,7 +169,7 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
           title: "Menunggu konfirmasi",
           titleTone: "text-brand-700",
           icon: <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />,
-          body: "Buktimu sudah terkirim. Owner akan mengecek dan mengonfirmasi pembayaran.",
+          body: "Buktimu sudah terkirim. Toko akan mengecek dan mengonfirmasi pembayaran.",
         }
       : order.status === "menunggu_pembayaran"
         ? {
@@ -203,7 +203,7 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
               body:
                 order.status === "selesai"
                   ? "Terima kasih sudah belanja. Beri ulasan untuk produk yang kamu beli, ulasanmu langsung tampil di halaman produk."
-                  : "Owner sedang menyiapkan pesananmu.",
+                  : "Toko sedang menyiapkan pesananmu.",
             };
   return (
     <div className={cn("flex gap-2.5 rounded-[10px] border p-3", config.tone)}>
@@ -383,7 +383,7 @@ export function OrderDetail({ code }: { code: string }) {
           <div className="flex flex-col gap-3 px-4 pt-2 pb-5">
             <p className="text-[17px] font-bold text-ink-900">Batalkan pesanan?</p>
             <p className="text-sm text-ink-500">
-              Pesanan {order.code} akan dibatalkan dan stok dilepas. Tindakan ini tidak bisa dibatalkan.
+              Pesanan {order.code} akan dibatalkan dan tidak bisa dipulihkan.
             </p>
             <div className="flex gap-2.5">
               <MButton variant="outline" className="flex-1" onClick={() => setCancelOpen(false)}>

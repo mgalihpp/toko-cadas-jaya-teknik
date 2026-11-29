@@ -115,7 +115,7 @@ export function PaymentPage({ code }: { code: string }) {
       const uploaded = res?.[0]?.serverData;
       if (!uploaded) throw new Error("Unggah gagal");
       await submitProof.mutateAsync({ code, proofUrl: uploaded.url, proofKey: uploaded.key });
-      toast.success("Bukti transfer terkirim. Owner akan memeriksanya segera.");
+      toast.success("Bukti transfer terkirim. Toko akan memeriksanya segera.");
       setUploadOpen(false);
       router.replace(`/pesanan/${code}`);
     } catch (err) {
@@ -388,7 +388,7 @@ export function PaymentPage({ code }: { code: string }) {
                 <div className="flex gap-2.5 rounded-[10px] border border-info-border bg-info-soft p-3">
                   <InfoIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
                   <p className="text-[13px] text-ink-900">
-                    Setelah terunggah, Owner akan mengecek buktimu. Status berubah ke Menunggu konfirmasi.
+                    Setelah terunggah, toko akan mengecek buktimu. Status berubah ke Menunggu konfirmasi.
                   </p>
                 </div>
               </>

@@ -86,7 +86,7 @@ export function LoginForm({ next }: { next: string }) {
         />
         <button
           type="button"
-          onClick={() => toast.info("Hubungi Owner toko untuk mengatur ulang kata sandi.")}
+          onClick={() => toast.info("Hubungi toko untuk mengatur ulang kata sandi.")}
           className="self-end text-[13px] font-bold text-brand-600"
         >
           Lupa kata sandi?
