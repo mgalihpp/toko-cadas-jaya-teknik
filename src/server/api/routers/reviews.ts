@@ -3,7 +3,7 @@ import { z } from "zod";
 import { reviewInput } from "@/features/reviews/schemas";
 import { maskName } from "@/lib/mask-name";
 import { reviews, users } from "@/server/db/schema";
-import { createReview } from "@/server/services/reviews";
+import { createReview, photosByReview } from "@/server/services/reviews";
 import { createTRPCRouter, customerProcedure, publicProcedure } from "../trpc";
 
 export const reviewsRouter = createTRPCRouter({
@@ -37,10 +37,16 @@ export const reviewsRouter = createTRPCRouter({
         .orderBy(desc(reviews.createdAt), desc(reviews.id))
         .limit(input.limit + 1)
         .offset(offset);
+      const page = rows.slice(0, input.limit);
+      const photos = await photosByReview(
+        ctx.db,
+        page.map((row) => row.id)
+      );
       return {
-        items: rows.slice(0, input.limit).map(({ name, ...row }) => ({
+        items: page.map(({ name, ...row }) => ({
           ...row,
           authorName: maskName(name),
+          photos: photos.get(row.id) ?? [],
         })),
         nextCursor: rows.length > input.limit ? offset + input.limit : null,
       };

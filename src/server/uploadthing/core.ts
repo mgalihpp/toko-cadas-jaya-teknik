@@ -21,6 +21,16 @@ export const uploadRouter = {
     })
     .onUploadComplete(({ file }) => ({ url: file.ufsUrl, key: file.key })),
 
+  reviewPhoto: f({
+    image: { maxFileSize: "2MB", maxFileCount: 3 },
+  })
+    .middleware(async ({ req }) => {
+      const user = await requireUser(req);
+      if (user.role !== "customer") throw new UploadThingError("Akses ditolak");
+      return { userId: user.id };
+    })
+    .onUploadComplete(({ file }) => ({ url: file.ufsUrl, key: file.key })),
+
   paymentProof: f({
     image: { maxFileSize: "2MB", maxFileCount: 1 },
   })

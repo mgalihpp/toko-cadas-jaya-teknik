@@ -4,7 +4,7 @@ import { z } from "zod";
 import { replyInput } from "@/features/reviews/schemas";
 import { likePattern, pageCount } from "@/server/db/helpers";
 import { products, reviews, reviewStatusEnum, users } from "@/server/db/schema";
-import { visibleRatingSummary } from "@/server/services/reviews";
+import { photosByReview, visibleRatingSummary } from "@/server/services/reviews";
 import { adminProcedure, createTRPCRouter } from "../../trpc";
 
 const REVIEW_FILTERS = ["semua", "tampil", "tersembunyi", "belum_dibalas"] as const;
@@ -95,8 +95,13 @@ export const adminReviewsRouter = createTRPCRouter({
           .orderBy(asc(products.name)),
       ]);
 
+      const photos = await photosByReview(
+        ctx.db,
+        items.map((row) => row.id)
+      );
+
       return {
-        items,
+        items: items.map((row) => ({ ...row, photos: photos.get(row.id) ?? [] })),
         counts,
         ...summary,
         productOptions,
