@@ -5,6 +5,7 @@ import { catalogRouter } from "./routers/catalog";
 import { favoritesRouter } from "./routers/favorites";
 import { notificationsRouter } from "./routers/notifications";
 import { ordersRouter } from "./routers/orders";
+import { reviewsRouter } from "./routers/reviews";
 import { settingsRouter } from "./routers/settings";
 
 export const appRouter = createTRPCRouter({
@@ -14,6 +15,7 @@ export const appRouter = createTRPCRouter({
   orders: ordersRouter,
   favorites: favoritesRouter,
   notifications: notificationsRouter,
+  reviews: reviewsRouter,
   admin: adminRouter,
 });
 

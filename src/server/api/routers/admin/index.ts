@@ -3,6 +3,7 @@ import { adminCategoriesRouter } from "./categories";
 import { adminFinanceRouter } from "./finance";
 import { adminOrdersRouter } from "./orders";
 import { adminProductsRouter } from "./products";
+import { adminReviewsRouter } from "./reviews";
 import { adminStockRouter } from "./stock";
 
 export const adminRouter = createTRPCRouter({
@@ -11,4 +12,5 @@ export const adminRouter = createTRPCRouter({
   stock: adminStockRouter,
   orders: adminOrdersRouter,
   finance: adminFinanceRouter,
+  reviews: adminReviewsRouter,
 });

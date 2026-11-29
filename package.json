@@ -16,7 +16,8 @@
     "db:seed:mock": "bun scripts/seed-mock.ts",
     "db:seed:orders": "bun scripts/seed-orders.ts",
     "auth:schema": "auth generate --config src/server/auth.ts --output src/server/db/schema/auth.ts -y",
-    "verify": "bun scripts/verify-flow.ts"
+    "verify": "bun scripts/verify-flow.ts",
+    "verify:reviews": "bun scripts/verify-reviews.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
