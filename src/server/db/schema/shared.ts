@@ -23,6 +23,11 @@ export const stockReasonEnum = pgEnum("stock_reason", [
   "terjual",
 ]);
 
+export const reviewStatusEnum = pgEnum("review_status", [
+  "tampil",
+  "tersembunyi",
+]);
+
 export const ORDER_STATUSES = orderStatusEnum.enumValues;
 export const CONDITIONS = conditionEnum.enumValues;
 
