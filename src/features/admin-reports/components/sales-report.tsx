@@ -56,6 +56,56 @@ function previous(period: ReportPeriod, mode: ReportMode): { from: Date; to: Dat
   return { from: addMonths(period.from, -1), to: period.from };
 }
 
+type RankItem = { id: string; name: string; units: number; revenue: number };
+
+function RankChart({
+  title,
+  hint,
+  items,
+  valueOf,
+  loading,
+  className,
+}: {
+  title: string;
+  hint: string;
+  items: RankItem[];
+  valueOf: (item: RankItem) => number;
+  loading: boolean;
+  className?: string;
+}) {
+  const top = Math.max(1, ...items.map(valueOf));
+  return (
+    <section className={cn("mt-3 flex flex-col gap-1 rounded-xl border border-ink-200 bg-white p-3.5", className)}>
+      <h2 className="text-[15px] font-bold text-ink-900">{title}</h2>
+      <p className="text-xs text-ink-500">{hint}</p>
+      {loading ? (
+        <Skeleton className="mt-2 h-[200px] rounded-lg" />
+      ) : items.length === 0 ? (
+        <p className="py-4 text-center text-sm text-ink-500">Belum ada penjualan pada periode ini.</p>
+      ) : (
+        <ol className="mt-2 flex flex-col gap-2.5">
+          {items.slice(0, 10).map((item, i) => (
+            <li key={item.id} className="flex flex-col gap-1">
+              <div className="flex items-baseline gap-2">
+                <span className="w-5 text-xs font-bold text-ink-500">{i + 1}</span>
+                <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink-900">{item.name}</p>
+                <p className="text-xs text-ink-500">{item.units} unit</p>
+                <p className="text-sm font-bold text-ink-900">{compactRupiah(item.revenue).replace(".", ",")}</p>
+              </div>
+              <div className="ml-7 h-2 rounded-full bg-ink-100">
+                <div
+                  className={cn("h-full rounded-full", i === 0 ? "bg-brand-600" : "bg-brand-200")}
+                  style={{ width: `${Math.max(2, (valueOf(item) / top) * 100)}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 export function SalesReport() {
   const [today] = useState(() => new Date());
   const [mode, setMode] = useState<ReportMode>("bulanan");
@@ -266,20 +316,22 @@ export function SalesReport() {
             </div>
           </section>
 
-          <section className="m-3 flex flex-col rounded-xl border border-ink-200 bg-white p-3.5">
-            <h2 className="text-[15px] font-bold text-ink-900">Produk terlaris</h2>
-            {breakdown.data && breakdown.data.byProduct.length > 0 ? (
-              breakdown.data.byProduct.slice(0, 5).map((p) => (
-                <div key={p.id} className="flex items-center gap-2 border-b border-ink-200 py-2.5 last:border-b-0">
-                  <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink-900">{p.name}</p>
-                  <p className="w-12 text-right text-[13px] text-ink-500">{p.units}</p>
-                  <p className="w-24 text-right text-sm font-bold text-ink-900">{compactRupiah(p.revenue).replace(".", ",")}</p>
-                </div>
-              ))
-            ) : (
-              <p className="py-4 text-center text-sm text-ink-500">Belum ada penjualan pada periode ini.</p>
-            )}
-          </section>
+          <RankChart
+            title="10 produk terlaris"
+            hint="Diurutkan berdasarkan jumlah unit terjual"
+            items={(breakdown.data?.byProduct ?? []).map((p) => ({ id: String(p.id), name: p.name, units: p.units, revenue: p.revenue }))}
+            valueOf={(i) => i.units}
+            loading={breakdown.isPending}
+            className="mx-3"
+          />
+          <RankChart
+            title="10 kategori terlaris"
+            hint="Diurutkan berdasarkan nilai penjualan"
+            items={(breakdown.data?.byCategory ?? []).map((c) => ({ id: String(c.id), name: c.name, units: c.units, revenue: c.revenue }))}
+            valueOf={(i) => i.revenue}
+            loading={breakdown.isPending}
+            className="m-3"
+          />
         </>
       )}
 
