@@ -14,7 +14,7 @@ const SECTIONS = [
   },
   {
     title: "Keamanan",
-    body: "Kata sandi disimpan dalam bentuk terenkripsi. Hanya Owner dan pengelola toko yang dapat melihat pesanan dan bukti transfer.",
+    body: "Kata sandi disimpan dalam bentuk terenkripsi. Hanya pemilik dan pengelola toko yang dapat melihat pesanan dan bukti transfer.",
   },
   {
     title: "Menghubungi kami",

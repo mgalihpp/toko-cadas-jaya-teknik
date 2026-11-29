@@ -188,7 +188,7 @@ export function CheckoutForm({
   const storeAddress = settings.data?.address || "[ALAMAT TOKO]";
   const hours = settings.data?.openingHours ? todayHours(settings.data.openingHours) : null;
   const storeLine = `${storeAddress}${hours?.open ? ` · Buka ${hours.from.replace(":", ".")} – ${hours.to.replace(":", ".")}` : ""}`;
-  const shippingValue = values.fulfillment === "kirim" ? "Dikonfirmasi Owner" : "Rp0";
+  const shippingValue = values.fulfillment === "kirim" ? "Dikonfirmasi toko" : "Rp0";
 
   return (
     <>

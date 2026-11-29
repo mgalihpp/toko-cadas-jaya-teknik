@@ -315,7 +315,7 @@ export function OrderHistory() {
           <div className="flex flex-col gap-3 px-4 pt-2 pb-5">
             <p className="text-[17px] font-bold text-ink-900">Batalkan pesanan?</p>
             <p className="text-sm text-ink-500">
-              Pesanan {cancelCode} akan dibatalkan dan stok dilepas. Tindakan ini tidak bisa dibatalkan.
+              Pesanan {cancelCode} akan dibatalkan dan tidak bisa dipulihkan.
             </p>
             <div className="flex gap-2.5">
               <MButton variant="outline" className="flex-1" onClick={() => setCancelCode(null)}>

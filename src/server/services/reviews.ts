@@ -60,7 +60,7 @@ export async function createReview(
   if (item.status !== "selesai") {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: `Pesanan ${item.code} belum berstatus Selesai. Ulasan bisa ditulis setelah pesanan selesai.`,
+      message: `Pesanan ${item.code} belum selesai. Ulasan bisa ditulis setelah pesanan selesai.`,
     });
   }
 

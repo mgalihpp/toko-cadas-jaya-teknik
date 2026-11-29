@@ -14,12 +14,12 @@ export type StockState =
 
 export function stockState(item: CartItem): StockState {
   if (!item.isActive || item.available <= 0) {
-    return { kind: "habis", label: "Stok habis" };
+    return { kind: "habis", label: "Habis" };
   }
   if (item.available < item.quantity) {
     return {
       kind: "kurang",
-      label: `Stok berubah, tersisa ${item.available}. Kurangi jumlahnya.`,
+      label: `Jumlah tersedia berubah, tersisa ${item.available}. Kurangi jumlahnya.`,
     };
   }
   if (item.available === item.quantity) {
@@ -28,10 +28,10 @@ export function stockState(item: CartItem): StockState {
       label:
         item.available === 1
           ? "Unit terakhir, maksimal 1"
-          : `Stok tersisa ${item.available}, maksimal ${item.available}`,
+          : `Tersisa ${item.available}, maksimal ${item.available}`,
     };
   }
-  return { kind: "tersedia", label: `Stok ${item.available}` };
+  return { kind: "tersedia", label: `Tersedia ${item.available}` };
 }
 
 export function maxQuantity(item: CartItem) {

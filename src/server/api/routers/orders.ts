@@ -131,8 +131,8 @@ export const ordersRouter = createTRPCRouter({
               code: "CONFLICT",
               message:
                 free <= 0
-                  ? `Stok "${p.name}" habis`
-                  : `Stok "${p.name}" tersisa ${free}`,
+                  ? `"${p.name}" habis`
+                  : `"${p.name}" tersisa ${free}`,
             });
           }
           return {
@@ -241,7 +241,7 @@ export const ordersRouter = createTRPCRouter({
         if (order.status !== "menunggu_pembayaran") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Bukti pembayaran tidak dapat diunggah pada status ini",
+            message: "Bukti pembayaran tidak bisa diunggah untuk pesanan ini",
           });
         }
         await tx.insert(payments).values({

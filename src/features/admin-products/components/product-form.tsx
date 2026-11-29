@@ -372,7 +372,7 @@ function ProductForm({
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-sm font-bold text-ink-900">Tampilkan di katalog</span>
-            <span className="text-xs text-ink-500">Nonaktif = disembunyikan, data tetap tersimpan</span>
+            <span className="text-xs text-ink-500">Produk disembunyikan dari pelanggan, datanya tetap ada.</span>
           </span>
           <span className={cn("relative h-[26px] w-11 rounded-full transition-colors", values.isActive ? "bg-brand-600" : "bg-ink-300")}>
             <span

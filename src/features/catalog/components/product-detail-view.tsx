@@ -127,8 +127,8 @@ export function ProductDetailView({ slug }: { slug: string }) {
               <p className="text-sm font-bold text-warning">Barang bekas, stok {available} unit</p>
               <p className="text-[13px] text-ink-900">
                 {available === 1
-                  ? "Hanya tersisa 1 unit. Stok dikunci saat kamu checkout, jadi tidak bisa dipesan orang lain."
-                  : `Tersisa ${available} unit. Stok dikunci saat kamu checkout.`}
+                  ? "Hanya tersisa 1 unit. Barang diamankan untukmu begitu kamu checkout, jadi tidak bisa dipesan orang lain."
+                  : `Tersisa ${available} unit. Barang diamankan untukmu begitu kamu checkout.`}
               </p>
             </div>
           </div>

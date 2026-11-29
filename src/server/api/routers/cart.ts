@@ -63,12 +63,12 @@ export const cartRouter = createTRPCRouter({
         );
       const next = (existing?.quantity ?? 0) + input.quantity;
       if (product.available <= 0) {
-        throw new TRPCError({ code: "CONFLICT", message: `Stok "${product.name}" habis` });
+        throw new TRPCError({ code: "CONFLICT", message: `"${product.name}" habis` });
       }
       if (next > product.available) {
         throw new TRPCError({
           code: "CONFLICT",
-          message: `Stok "${product.name}" tersisa ${product.available}`,
+          message: `"${product.name}" tersisa ${product.available}`,
         });
       }
       await ctx.db
@@ -94,7 +94,7 @@ export const cartRouter = createTRPCRouter({
       if (input.quantity > product.available) {
         throw new TRPCError({
           code: "CONFLICT",
-          message: `Stok "${product.name}" tersisa ${Math.max(product.available, 0)}`,
+          message: `"${product.name}" tersisa ${Math.max(product.available, 0)}`,
         });
       }
       await ctx.db

@@ -174,7 +174,7 @@ export async function markPaidInTx(
   if (!UNPAID_STATUSES.includes(order.status)) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "Status pesanan tidak memungkinkan pembayaran dikonfirmasi",
+      message: "Pembayaran tidak bisa dikonfirmasi untuk pesanan dengan status ini",
     });
   }
   await sellStock(tx, order.id, actorId);

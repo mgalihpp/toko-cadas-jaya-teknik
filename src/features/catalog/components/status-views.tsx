@@ -10,7 +10,7 @@ export function ProductNotFound() {
       <EmptyState
         icon={PackageXIcon}
         title="Produk ini sudah tidak tersedia"
-        description="Mungkin sudah terjual atau dinonaktifkan Owner."
+        description="Mungkin sudah terjual atau tidak dijual lagi."
         action={<MLink href="/produk" className="h-[46px] px-6">Kembali ke katalog</MLink>}
       />
     </>

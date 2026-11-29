@@ -99,7 +99,7 @@ export function StockList({ adjustId }: { adjustId?: string }) {
           ) : history.isError ? (
             <ErrorState description={history.error.message} onRetry={() => history.refetch()} />
           ) : history.data.length === 0 ? (
-            <EmptyState icon={PackageIcon} title="Belum ada riwayat" description="Perubahan stok akan tercatat di sini." />
+            <EmptyState icon={PackageIcon} title="Belum ada riwayat" description="Riwayat perubahan stok akan muncul di sini." />
           ) : (
             <ul>
               {history.data.map((log) => (
@@ -238,7 +238,7 @@ function AdjustForm({
           </div>
         </div>
         {tooLow ? (
-          <p className="text-xs font-medium text-error">Stok fisik tidak boleh di bawah stok terkunci ({product.stockLocked})</p>
+          <p className="text-xs font-medium text-error">Stok tidak boleh kurang dari {product.stockLocked}, karena sebanyak itu sedang dipesan pelanggan</p>
         ) : null}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="stock-reason" className="text-[13px] font-medium text-ink-900">
@@ -253,7 +253,7 @@ function AdjustForm({
             className="h-12 w-full rounded-[10px] border-2 border-brand-600 bg-white px-3 text-[15px] text-ink-900 outline-none placeholder:text-ink-500"
           />
         </div>
-        <p className="text-xs text-ink-500">Perubahan dicatat atas nama akunmu beserta waktunya.</p>
+        <p className="text-xs text-ink-500">Setiap perubahan tersimpan lengkap dengan nama dan waktunya.</p>
       </div>
       <div className="flex gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px]">
         <MButton variant="outline" size="lg" className="w-[110px]" onClick={onDone}>

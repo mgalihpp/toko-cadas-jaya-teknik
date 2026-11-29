@@ -102,7 +102,7 @@ export const adminOrdersRouter = createTRPCRouter({
         if (!allowed) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `Pesanan berstatus "${order.status}" tidak dapat diubah ke "${input.to}"`,
+            message: input.to === "diproses" ? "Pesanan ini belum bisa diproses." : "Pesanan ini belum bisa diselesaikan.",
           });
         }
         await logStatus(tx, order.id, order.status, input.to, ctx.user.id);
@@ -130,7 +130,7 @@ export const adminOrdersRouter = createTRPCRouter({
         if (order.paymentMethod !== "transfer" || order.status !== "menunggu_konfirmasi") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Tidak ada bukti transfer yang menunggu konfirmasi",
+            message: "Belum ada bukti transfer yang perlu dicek",
           });
         }
         const [payment] = await tx
@@ -140,7 +140,7 @@ export const adminOrdersRouter = createTRPCRouter({
           .orderBy(desc(payments.createdAt))
           .limit(1);
         if (!payment) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "Bukti pembayaran tidak ditemukan" });
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Bukti transfer tidak ditemukan" });
         }
         await tx
           .update(payments)
@@ -158,7 +158,7 @@ export const adminOrdersRouter = createTRPCRouter({
         if (order.status !== "menunggu_konfirmasi") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Tidak ada bukti transfer yang menunggu konfirmasi",
+            message: "Belum ada bukti transfer yang perlu dicek",
           });
         }
         await tx
@@ -191,7 +191,7 @@ export const adminOrdersRouter = createTRPCRouter({
       if (order.paymentMethod !== "tunai" || order.status !== "menunggu_pembayaran") {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Pembayaran tunai tidak dapat dicatat untuk pesanan ini",
+          message: "Pesanan ini tidak dibayar tunai",
         });
       }
       await tx.insert(payments).values({
