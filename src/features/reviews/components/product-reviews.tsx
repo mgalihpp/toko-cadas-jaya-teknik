@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import type { AppRouter } from "@/server/api/root";
 import { useTRPC } from "@/trpc/client";
 import { Initial, OwnerReply } from "./owner-reply";
+import { ReviewPhotoStrip } from "./review-photo-strip";
 
 type PublicReview = inferRouterOutputs<AppRouter>["reviews"]["listByProduct"]["items"][number];
 
@@ -31,6 +32,7 @@ function ReviewItem({ review, className }: { review: PublicReview; className?: s
         {review.comment ? (
           <p className="text-sm leading-normal whitespace-pre-line text-ink-900">{review.comment}</p>
         ) : null}
+        <ReviewPhotoStrip photos={review.photos} />
         {review.ownerReply ? <OwnerReply reply={review.ownerReply} repliedAt={review.repliedAt} /> : null}
       </div>
     </li>

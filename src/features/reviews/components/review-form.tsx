@@ -15,7 +15,8 @@ import { ProductThumb } from "@/features/cart";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { useCreateReview } from "../hooks/use-reviews";
-import { RATING_LABEL, REVIEW_TEXT_MAX, reviewInput } from "../schemas";
+import { RATING_LABEL, REVIEW_TEXT_MAX, type ReviewPhotoInput, reviewInput } from "../schemas";
+import { ReviewPhotosField } from "./review-photos-field";
 
 function Header({ code }: { code: string }) {
   return (
@@ -47,6 +48,8 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
   const create = useCreateReview();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [photos, setPhotos] = useState<ReviewPhotoInput[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [rejection, setRejection] = useState<string | null>(null);
 
@@ -101,7 +104,11 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
   function submit() {
     setAttempted(true);
     if (!errors.valid) return;
-    create.mutate({ orderItemId: itemId, rating, comment }, {
+    if (uploading) {
+      toast.info("Tunggu foto selesai diunggah");
+      return;
+    }
+    create.mutate({ orderItemId: itemId, rating, comment, photos }, {
       onSuccess: () => {
         toast.success("Ulasan terkirim");
         router.replace(`/pesanan/${code}`);
@@ -196,17 +203,19 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
           </div>
         </div>
 
+        <ReviewPhotosField photos={photos} onChange={setPhotos} onUploadingChange={setUploading} />
+
         <div className="flex items-start gap-2">
           <InfoIcon className="mt-0.5 size-4 shrink-0 text-ink-500" strokeWidth={2} />
           <p className="text-xs leading-normal text-ink-500">
-            Ulasan langsung tampil di halaman produk dengan nama yang disamarkan. Satu produk dalam pesanan hanya
-            bisa diulas satu kali.
+            Ulasan dan foto langsung tampil di halaman produk dengan nama yang disamarkan. Satu produk dalam pesanan
+            hanya bisa diulas satu kali.
           </p>
         </div>
       </div>
 
       <StickyBar>
-        <MButton block className="h-[52px]" loading={create.isPending} onClick={submit}>
+        <MButton block className="h-[52px]" loading={create.isPending || uploading} onClick={submit}>
           Kirim ulasan
         </MButton>
       </StickyBar>
