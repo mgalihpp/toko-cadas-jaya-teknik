@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
 import { MessageSquareIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { Stars } from "@/components/shared";
@@ -101,15 +101,20 @@ export function ProductReviews({
 }) {
   const trpc = useTRPC();
   const [open, setOpen] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const preview = useQuery(
     trpc.reviews.listByProduct.queryOptions(
       { productId, limit: PREVIEW_LIMIT },
       { enabled: reviewCount > 0 }
     )
   );
+  const ready = reviewCount === 0 || preview.isSuccess;
+  useEffect(() => {
+    if (ready && window.location.hash === "#ulasan") sectionRef.current?.scrollIntoView();
+  }, [ready]);
 
   return (
-    <section id="ulasan" aria-labelledby="penilaian-produk" className="flex scroll-mt-14 flex-col gap-3 bg-white p-3">
+    <section ref={sectionRef} id="ulasan" aria-labelledby="penilaian-produk" className="flex scroll-mt-14 flex-col gap-3 bg-white p-3">
       <div className="flex items-center">
         <h2 id="penilaian-produk" className="flex-1 text-base font-bold text-ink-900">
           Penilaian produk
