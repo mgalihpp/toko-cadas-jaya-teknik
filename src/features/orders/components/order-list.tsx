@@ -148,10 +148,12 @@ export function OrderHistory() {
   const { session, isPending: sessionPending, isCustomer } = useIsCustomer();
   const orders = useOrders();
   const cancel = useCancelOrder();
-  const initialTab = useSearchParams().get("tab");
-  const [tab, setTab] = useState<OrderTab>(
-    ORDER_TABS.some((t) => t.value === initialTab) ? (initialTab as OrderTab) : "semua",
-  );
+  const router = useRouter();
+  const tabParam = useSearchParams().get("tab");
+  const tab: OrderTab = ORDER_TABS.some((t) => t.value === tabParam) ? (tabParam as OrderTab) : "semua";
+  const setTab = (next: OrderTab) => {
+    router.replace(next === "semua" ? "/pesanan" : `/pesanan?tab=${next}`, { scroll: false });
+  };
   const [search, setSearch] = useState<string | null>(null);
   const [cancelCode, setCancelCode] = useState<string | null>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
