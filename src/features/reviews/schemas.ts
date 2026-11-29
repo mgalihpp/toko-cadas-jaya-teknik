@@ -16,8 +16,31 @@ export function commentTooLongMessage(length: number) {
   return `Komentar maksimal ${REVIEW_TEXT_MAX} karakter. Kurangi ${length - REVIEW_TEXT_MAX} karakter lagi.`;
 }
 
+export const REVIEW_PHOTO_MAX = 3;
+export const REVIEW_PHOTO_MAX_MB = 2;
+
+function isUploadThingUrl(value: string) {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === "https:" && (hostname === "utfs.io" || hostname.endsWith(".ufs.sh"));
+  } catch {
+    return false;
+  }
+}
+
+export const reviewPhotoInput = z.object({
+  url: z.url().refine(isUploadThingUrl, "Foto harus diunggah lewat tombol Tambah foto."),
+  fileKey: z.string().min(1).max(200),
+});
+
+export type ReviewPhotoInput = z.infer<typeof reviewPhotoInput>;
+
 export const reviewInput = z.object({
   orderItemId: z.uuid(),
+  photos: z
+    .array(reviewPhotoInput)
+    .max(REVIEW_PHOTO_MAX, `Maksimal ${REVIEW_PHOTO_MAX} foto per ulasan.`)
+    .default([]),
   rating: z.number({ error: RATING_ERROR }).int(RATING_ERROR).min(1, RATING_ERROR).max(5, RATING_ERROR),
   comment: z
     .string()

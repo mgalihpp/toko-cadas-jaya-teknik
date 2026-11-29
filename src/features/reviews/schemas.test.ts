@@ -28,3 +28,22 @@ test("komentar dipangkas dan kosong menjadi null", () => {
   assert.equal(reviewInput.parse({ orderItemId, rating: 5 }).comment, null);
   assert.equal(reviewInput.parse({ orderItemId, rating: 5, comment: "a".repeat(500) }).comment?.length, 500);
 });
+
+const photo = { url: "https://abc123.ufs.sh/f/key-1", fileKey: "key-1" };
+
+test("foto ulasan opsional dan maksimal 3", () => {
+  assert.deepEqual(reviewInput.parse({ orderItemId, rating: 5 }).photos, []);
+  assert.equal(reviewInput.parse({ orderItemId, rating: 5, photos: [photo, photo, photo] }).photos.length, 3);
+  assert.deepEqual(messages({ orderItemId, rating: 5, photos: [photo, photo, photo, photo] }), [
+    "Maksimal 3 foto per ulasan.",
+  ]);
+});
+
+test("foto ulasan hanya menerima URL UploadThing", () => {
+  const bad = (url: string) => messages({ orderItemId, rating: 5, photos: [{ url, fileKey: "k" }] });
+  assert.equal(bad("https://utfs.io/f/abc").length, 0);
+  assert.equal(bad("https://evil.example.com/f/abc").length, 1);
+  assert.equal(bad("http://abc123.ufs.sh/f/abc").length, 1);
+  assert.equal(bad("https://ufs.sh.evil.example.com/f/abc").length, 1);
+  assert.ok(bad("bukan url").length > 0);
+});

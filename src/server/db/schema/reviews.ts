@@ -6,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth";
@@ -51,7 +52,26 @@ export const reviews = pgTable(
   ]
 );
 
-export const reviewsRelations = relations(reviews, ({ one }) => ({
+export const reviewPhotos = pgTable(
+  "review_photos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    reviewId: uuid("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    url: text().notNull(),
+    fileKey: text("file_key").notNull(),
+    position: integer().notNull().default(0),
+  },
+  (t) => [
+    index("review_photos_review_idx").on(t.reviewId, t.position),
+    unique("review_photos_review_position").on(t.reviewId, t.position),
+    check("review_photos_position_range", sql`${t.position} BETWEEN 0 AND 2`),
+  ]
+);
+
+export const reviewsRelations = relations(reviews, ({ one, many }) => ({
+  photos: many(reviewPhotos),
   orderItem: one(orderItems, {
     fields: [reviews.orderItemId],
     references: [orderItems.id],
@@ -61,4 +81,8 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
     references: [products.id],
   }),
   user: one(users, { fields: [reviews.userId], references: [users.id] }),
+}));
+
+export const reviewPhotosRelations = relations(reviewPhotos, ({ one }) => ({
+  review: one(reviews, { fields: [reviewPhotos.reviewId], references: [reviews.id] }),
 }));

@@ -22,7 +22,7 @@ import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { EmptyState, ErrorState, Stars } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchParamState } from "@/features/admin-orders";
-import { Initial, OwnerReply, REVIEW_TEXT_MAX, replyInput } from "@/features/reviews";
+import { Initial, OwnerReply, REVIEW_TEXT_MAX, ReviewPhotoStrip, replyInput } from "@/features/reviews";
 import { formatDateTime, formatRating } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AppRouter } from "@/server/api/root";
@@ -121,6 +121,7 @@ function ReviewCard({
           {review.comment}
         </p>
       ) : null}
+      <ReviewPhotoStrip photos={review.photos} thumbClassName="size-14" muted={hidden} />
       {review.ownerReply && !hidden ? <OwnerReply reply={review.ownerReply} repliedAt={review.repliedAt} /> : null}
       {hidden && review.moderatedAt ? (
         <div className="flex items-start gap-2">

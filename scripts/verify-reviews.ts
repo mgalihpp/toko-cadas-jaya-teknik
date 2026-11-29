@@ -50,7 +50,11 @@ async function main() {
       paymentMethod: "tunai",
     });
     const itemId = (await apiA.orders.byCode({ code })).items[0].id;
-    const input = { orderItemId: itemId, rating: 5, comment: "  Mantap  " };
+    const photos = [
+      { url: `https://verify.ufs.sh/f/${TAG}-1`, fileKey: `${TAG}-1` },
+      { url: `https://verify.ufs.sh/f/${TAG}-2`, fileKey: `${TAG}-2` },
+    ];
+    const input = { orderItemId: itemId, rating: 5, comment: "  Mantap  ", photos };
 
     await assert.rejects(apiA.reviews.create(input), (e: { code: string }) => e.code === "FORBIDDEN");
     console.log("ok  pesanan belum selesai ditolak FORBIDDEN");
@@ -89,10 +93,13 @@ async function main() {
     assert.equal(publicList.items[0].comment, "Mantap");
     assert.equal("userId" in publicList.items[0], false);
     console.log("ok  produk publik: rata-rata, jumlah, nama disamarkan");
+    assert.deepEqual(publicList.items[0].photos.map((p) => p.url), photos.map((p) => p.url));
+    console.log("ok  foto ulasan tampil berurutan di daftar publik");
 
     const adminList = await adminApi.admin.reviews.list({ productId: product.id });
     const reviewId = adminList.items[0].id;
     assert.equal(adminList.items[0].authorName, "Budi Santoso");
+    assert.equal(adminList.items[0].photos.length, 2);
     assert.deepEqual(adminList.counts, { semua: 1, tampil: 1, tersembunyi: 0, belum_dibalas: 1 });
     const unrepliedBefore = await adminApi.admin.reviews.unrepliedCount();
 
