@@ -135,7 +135,7 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="line-clamp-2 text-sm font-medium text-ink-900">{item.productName}</p>
             <p className="text-xs text-ink-500">
-              Pesanan {order.data.code} Â· {status}
+              Pesanan {order.data.code} · {status}
             </p>
           </div>
         </div>
@@ -162,7 +162,7 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
             ))}
           </div>
           <p className={cn("text-center text-sm", rating ? "font-bold text-ink-900" : "font-medium text-ink-500")}>
-            {rating ? `${rating} dari 5 Â· ${RATING_LABEL[rating]}` : "Pilih rating"}
+            {rating ? `${rating} dari 5 · ${RATING_LABEL[rating]}` : "Pilih rating"}
           </p>
           {ratingError ? <p className="text-[13px] font-medium text-error">{ratingError}</p> : null}
         </div>
