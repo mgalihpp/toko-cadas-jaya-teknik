@@ -105,7 +105,7 @@ export function AccountPage() {
         </div>
       </div>
 
-      <div className="relative z-10 mx-3 -mt-9 rounded-xl bg-white p-3 shadow-[0_6px_20px_rgba(10,40,70,.12)]">
+      <div className="relative z-10 mx-3 -mt-11 rounded-[14px] bg-white px-3 py-3.5 shadow-[0_8px_24px_rgba(10,40,70,.16)]">
         <div className="flex items-center gap-2">
           <p className="flex-1 text-[15px] font-bold text-ink-900">Pesanan saya</p>
           <Link href="/pesanan" className="text-[13px] font-bold text-brand-600">

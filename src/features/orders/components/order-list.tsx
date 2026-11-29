@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ReceiptTextIcon, SearchIcon, StoreIcon, WifiOffIcon, XIcon } from "lucide-react";
+import { ReceiptTextIcon, SearchIcon, StarIcon, StoreIcon, WifiOffIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -25,6 +25,13 @@ function matchesTab(order: OrderListItem, tab: OrderTab) {
   const def = ORDER_TABS.find((t) => t.value === tab);
   if (!def?.statuses) return true;
   return (def.statuses as readonly string[]).includes(order.status);
+}
+
+function reviewHref(order: OrderListItem) {
+  const pending = order.items.filter((i) => !i.review);
+  return pending.length === 1
+    ? `/pesanan/${order.code}/ulasan/${pending[0].id}`
+    : `/pesanan/${order.code}`;
 }
 
 function OrderCard({
@@ -88,6 +95,12 @@ function OrderCard({
         {canUploadProof(order) ? (
           <MLink href={`/pesanan/${order.code}/bayar`} className={cn(small, "px-[18px]")}>
             Bayar
+          </MLink>
+        ) : null}
+        {order.needsReview ? (
+          <MLink href={reviewHref(order)} variant="outline" className={cn(small, "gap-1.5")}>
+            <StarIcon className="size-4" strokeWidth={2} />
+            Beri ulasan
           </MLink>
         ) : null}
         {order.status === "selesai" || order.status === "dibatalkan" ? (

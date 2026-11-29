@@ -19,6 +19,7 @@ import {
   lockStockForItems,
   getPaymentWindowMs,
 } from "@/server/services/orders";
+import { reviewsByOrderItem } from "@/server/services/reviews";
 import { createTRPCRouter, customerProcedure } from "../trpc";
 import type { Db } from "@/server/db";
 
@@ -55,6 +56,38 @@ async function getOwnOrder(
     throw new TRPCError({ code: "NOT_FOUND", message: "Pesanan tidak ditemukan" });
   }
   return order;
+}
+
+async function withItemDetails<T extends { id: string; productId: string }>(db: Db, items: T[]) {
+  const productIds = [...new Set(items.map((i) => i.productId))];
+  const [images, slugs, reviewByItem] = await Promise.all([
+    productIds.length === 0
+      ? []
+      : db
+          .select()
+          .from(productImages)
+          .where(inArray(productImages.productId, productIds))
+          .orderBy(asc(productImages.position)),
+    productIds.length === 0
+      ? []
+      : db
+          .select({ id: products.id, slug: products.slug })
+          .from(products)
+          .where(inArray(products.id, productIds)),
+    reviewsByOrderItem(
+      db,
+      items.map((i) => i.id)
+    ),
+  ]);
+  const firstImage = new Map<string, string>();
+  for (const img of images) if (!firstImage.has(img.productId)) firstImage.set(img.productId, img.url);
+  const slugById = new Map(slugs.map((p) => [p.id, p.slug]));
+  return items.map((i) => ({
+    ...i,
+    image: firstImage.get(i.productId) ?? null,
+    slug: slugById.get(i.productId) ?? null,
+    review: reviewByItem.get(i.id) ?? null,
+  }));
 }
 
 export const ordersRouter = createTRPCRouter({
@@ -156,42 +189,24 @@ export const ordersRouter = createTRPCRouter({
       orderBy: [desc(orders.createdAt)],
       with: { items: true },
     });
-    const productIds = [...new Set(rows.flatMap((o) => o.items.map((i) => i.productId)))];
-    const images =
-      productIds.length === 0
-        ? []
-        : await ctx.db
-            .select()
-            .from(productImages)
-            .where(inArray(productImages.productId, productIds))
-            .orderBy(asc(productImages.position));
-    const firstImage = new Map<string, string>();
-    for (const img of images) if (!firstImage.has(img.productId)) firstImage.set(img.productId, img.url);
-    return rows.map((o) => ({
-      ...o,
-      items: o.items.map((i) => ({ ...i, image: firstImage.get(i.productId) ?? null })),
-    }));
+    const items = await withItemDetails(
+      ctx.db,
+      rows.flatMap((o) => o.items)
+    );
+    return rows.map((o) => {
+      const own = items.filter((i) => i.orderId === o.id);
+      return {
+        ...o,
+        items: own,
+        needsReview: o.status === "selesai" && own.some((i) => !i.review),
+      };
+    });
   }),
 
   byCode: customerProcedure.input(codeInput).query(async ({ ctx, input }) => {
     await expireOverdueOrders();
     const order = await getOwnOrder(ctx.db, ctx.user.id, input.code);
-    const images = await ctx.db
-      .select()
-      .from(productImages)
-      .where(
-        inArray(
-          productImages.productId,
-          order.items.map((i) => i.productId)
-        )
-      )
-      .orderBy(asc(productImages.position));
-    const firstImage = new Map<string, string>();
-    for (const img of images) if (!firstImage.has(img.productId)) firstImage.set(img.productId, img.url);
-    return {
-      ...order,
-      items: order.items.map((i) => ({ ...i, image: firstImage.get(i.productId) ?? null })),
-    };
+    return { ...order, items: await withItemDetails(ctx.db, order.items) };
   }),
 
   cancel: customerProcedure.input(codeInput).mutation(async ({ ctx, input }) => {

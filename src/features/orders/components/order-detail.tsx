@@ -19,6 +19,7 @@ import { BackButton } from "@/components/mobile/top-bar";
 import { EmptyState } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductThumb } from "@/features/cart";
+import { OrderItemReview } from "@/features/reviews";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -201,7 +202,7 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
               icon: <CheckIcon className="size-5 shrink-0 text-success" strokeWidth={2.4} />,
               body:
                 order.status === "selesai"
-                  ? "Terima kasih sudah berbelanja di Cadas Jaya Teknik."
+                  ? "Terima kasih sudah belanja. Beri ulasan untuk produk yang kamu beli, ulasanmu langsung tampil di halaman produk."
                   : "Owner sedang menyiapkan pesananmu.",
             };
   return (
@@ -294,6 +295,8 @@ export function OrderDetail({ code }: { code: string }) {
   const phone = settings?.phone.trim();
   const contact = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "/kontak";
 
+  const done = order.status === "selesai";
+
   return (
     <div className="flex flex-1 flex-col pb-[76px]">
       <Header code={order.code} />
@@ -306,18 +309,21 @@ export function OrderDetail({ code }: { code: string }) {
         <Timeline steps={steps} />
       </section>
       <div className="h-1.5" />
-      <section className="flex flex-col gap-2.5 bg-white p-3">
+      <section className={cn("flex flex-col bg-white p-3", done ? "gap-3" : "gap-2.5")}>
         <h2 className="text-[15px] font-bold text-ink-900">Produk</h2>
-        {order.items.map((item) => (
-          <div key={item.id} className="flex items-center gap-2.5">
-            <ProductThumb src={item.image} alt="" className="size-14" />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="line-clamp-2 text-[13px] font-medium text-ink-900">{item.productName}</p>
-              <p className="text-xs text-ink-500">
-                {formatRupiah(item.unitPrice)} · x{item.quantity}
-              </p>
+        {order.items.map((item, i) => (
+          <div key={item.id} className={cn("flex flex-col gap-2.5", done && i > 0 && "border-t border-ink-200 pt-3")}>
+            <div className="flex items-center gap-2.5">
+              <ProductThumb src={item.image} alt="" className="size-14" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="line-clamp-2 text-[13px] font-medium text-ink-900">{item.productName}</p>
+                <p className="text-xs text-ink-500">
+                  {formatRupiah(item.unitPrice)} · x{item.quantity}
+                </p>
+              </div>
+              <p className="text-sm font-bold text-ink-900">{formatRupiah(item.unitPrice * item.quantity)}</p>
             </div>
-            <p className="text-sm font-bold text-ink-900">{formatRupiah(item.unitPrice * item.quantity)}</p>
+            {done ? <OrderItemReview code={order.code} item={item} /> : null}
           </div>
         ))}
       </section>

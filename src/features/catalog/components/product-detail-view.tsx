@@ -4,8 +4,10 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { StoreIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Stars } from "@/components/shared";
 import { todayHours } from "@/features/admin-settings/hours";
-import { formatRupiah } from "@/lib/format";
+import { ProductReviews } from "@/features/reviews";
+import { formatRating, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { catalogHref, RELATED_LIMIT, relatedProductsInput } from "../schemas";
@@ -106,6 +108,18 @@ export function ProductDetailView({ slug }: { slug: string }) {
         </div>
         <p className="text-[26px] leading-[1.35] font-bold text-brand-700">{formatRupiah(product.price)}</p>
         <h1 className="text-base leading-[1.35] font-medium text-ink-900">{product.name}</h1>
+        {product.ratingAvg !== null ? (
+          <a href="#ulasan" className="flex items-center gap-1.5">
+            <Stars value={product.ratingAvg} label={`Rating rata-rata ${formatRating(product.ratingAvg)} dari 5`} />
+            <span className="text-[13px] font-bold text-ink-900">{formatRating(product.ratingAvg)}</span>
+            <span className="text-[13px] text-ink-500">· {product.reviewCount} ulasan</span>
+          </a>
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <Stars value={0} label="Belum ada rating" />
+            <span className="text-[13px] text-ink-500">Belum ada ulasan</span>
+          </div>
+        )}
         {used && available > 0 ? (
           <div className="flex gap-2.5 rounded-[10px] border border-warning-border bg-warning-soft p-3">
             <TriangleAlertIcon className="size-5 shrink-0 text-warning" strokeWidth={2} />
@@ -152,6 +166,9 @@ export function ProductDetailView({ slug }: { slug: string }) {
           {product.description || "Deskripsi belum diisi untuk produk ini."}
         </p>
       </section>
+
+      <Divider />
+      <ProductReviews productId={product.id} ratingAvg={product.ratingAvg} reviewCount={product.reviewCount} />
 
       <Divider />
       <StoreCard />

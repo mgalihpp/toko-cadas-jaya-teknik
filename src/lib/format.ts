@@ -8,6 +8,15 @@ export function formatRupiah(value: number | string): string {
   return rupiah.format(Number(value)).replace(/\s/g, "");
 }
 
+const rating = new Intl.NumberFormat("id-ID", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+export function formatRating(value: number): string {
+  return rating.format(value);
+}
+
 export function formatDate(value: Date | string | number): string {
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",

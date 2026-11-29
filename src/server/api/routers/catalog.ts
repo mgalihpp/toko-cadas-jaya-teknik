@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { CONDITIONS, categories, productImages, products } from "@/server/db/schema";
 import { available, likePattern, pageCount } from "@/server/db/helpers";
+import { visibleRatingSummary } from "@/server/services/reviews";
 import { createTRPCRouter, publicProcedure } from "../trpc";
 import type { Db } from "@/server/db";
 
@@ -169,12 +170,15 @@ export const catalogRouter = createTRPCRouter({
       if (!product) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Produk tidak ditemukan" });
       }
-      const images = await ctx.db
-        .select({ id: productImages.id, url: productImages.url })
-        .from(productImages)
-        .where(eq(productImages.productId, product.id))
-        .orderBy(asc(productImages.position));
-      return { ...product, images };
+      const [images, rating] = await Promise.all([
+        ctx.db
+          .select({ id: productImages.id, url: productImages.url })
+          .from(productImages)
+          .where(eq(productImages.productId, product.id))
+          .orderBy(asc(productImages.position)),
+        visibleRatingSummary(ctx.db, product.id),
+      ]);
+      return { ...product, ...rating, images };
     }),
 
   home: publicProcedure.query(async ({ ctx }) => {
