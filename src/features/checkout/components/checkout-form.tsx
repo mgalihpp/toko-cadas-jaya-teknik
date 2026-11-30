@@ -21,6 +21,7 @@ import { ProductThumb, type CartData } from "@/features/cart";
 import { useCartSelection } from "@/features/cart/selection";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { useTRPC, useTRPCClient } from "@/trpc/client";
 import { getPreferredFulfillment } from "../preference";
 import {
@@ -59,7 +60,11 @@ function Field({
         {label}
       </label>
       {children}
-      {error ? <p className="text-xs font-medium text-error">{error}</p> : null}
+      {error ? (
+        <p data-form-error className="text-xs font-medium text-error">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -96,6 +101,7 @@ export function CheckoutForm({
     paymentMethod: "transfer",
   });
   const [errors, setErrors] = useState<CheckoutErrors>({});
+  const scrollToError = useScrollToFormError();
   const [conflict, setConflict] = useState<string | null>(null);
   const [adjusting, setAdjusting] = useState(false);
 
@@ -126,6 +132,7 @@ export function CheckoutForm({
               Object.entries(fieldErrors).map(([k, v]) => [k, v?.[0]]),
             ) as CheckoutErrors,
           );
+          scrollToError();
           return;
         }
         queryClient.invalidateQueries({ queryKey: cartKey });
@@ -154,6 +161,7 @@ export function CheckoutForm({
         next[key] ??= issue.message;
       }
       setErrors(next);
+      scrollToError();
       return;
     }
     checkout.mutate({

@@ -12,6 +12,7 @@ import { StickyBar } from "@/components/mobile/sticky-bar";
 import { EmptyState } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductThumb } from "@/features/cart";
+import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { useCreateReview } from "../hooks/use-reviews";
@@ -52,6 +53,7 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
   const [uploading, setUploading] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [rejection, setRejection] = useState<string | null>(null);
+  const scrollToError = useScrollToFormError();
 
   if (order.isPending) {
     return (
@@ -103,7 +105,10 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
 
   function submit() {
     setAttempted(true);
-    if (!errors.valid) return;
+    if (!errors.valid) {
+      scrollToError();
+      return;
+    }
     if (uploading) {
       toast.info("Tunggu foto selesai diunggah");
       return;
@@ -171,7 +176,11 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
           <p className={cn("text-center text-sm", rating ? "font-bold text-ink-900" : "font-medium text-ink-500")}>
             {rating ? `${rating} dari 5 · ${RATING_LABEL[rating]}` : "Pilih rating"}
           </p>
-          {ratingError ? <p className="text-[13px] font-medium text-error">{ratingError}</p> : null}
+          {ratingError ? (
+            <p data-form-error className="text-[13px] font-medium text-error">
+              {ratingError}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -191,7 +200,9 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
             )}
           />
           <div className="flex items-start gap-2">
-            <p className="flex-1 text-[13px] font-medium text-error">{commentError}</p>
+            <p data-form-error={commentError ? "" : undefined} className="flex-1 text-[13px] font-medium text-error">
+              {commentError}
+            </p>
             <p
               className={cn(
                 "text-xs",

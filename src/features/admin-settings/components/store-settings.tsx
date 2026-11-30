@@ -10,6 +10,7 @@ import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { ErrorState } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { DAYS, parseWeek, serializeWeek, summarizeWeek, type WeekHours } from "../hours";
@@ -28,7 +29,11 @@ function Field({ label, error, children }: { label: string; error?: string; chil
     <div className="flex flex-col gap-1.5">
       <span className="text-[13px] font-medium text-ink-900">{label}</span>
       {children}
-      {error ? <p className="text-xs font-medium text-error">{error}</p> : null}
+      {error ? (
+        <p data-form-error className="text-xs font-medium text-error">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -91,6 +96,7 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
     bankAccounts: initial.bankAccounts.length ? initial.bankAccounts : [{ bank: "", number: "", holder: "" }],
   });
   const [errors, setErrors] = useState<Errors>({});
+  const scrollToError = useScrollToFormError();
   const [week, setWeek] = useState<WeekHours>(() => parseWeek(initial.openingHours));
   const [hoursOpen, setHoursOpen] = useState(false);
 
@@ -120,6 +126,7 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
       const next: Errors = {};
       for (const issue of result.error.issues) next[issue.path.join(".")] ??= issue.message;
       setErrors(next);
+      scrollToError();
       return;
     }
     update.mutate(result.data);
@@ -183,7 +190,11 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
             Tambah rekening
           </button>
         ) : null}
-        {errors.bankAccounts ? <p className="text-xs font-medium text-error">{errors.bankAccounts}</p> : null}
+        {errors.bankAccounts ? (
+          <p data-form-error className="text-xs font-medium text-error">
+            {errors.bankAccounts}
+          </p>
+        ) : null}
       </Section>
 
       <Section title="Kontak dan lokasi">
@@ -251,7 +262,11 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
           </div>
           <p className="text-sm font-medium text-ink-900">jam</p>
         </div>
-        {errors.paymentWindowHours ? <p className="text-xs font-medium text-error">{errors.paymentWindowHours}</p> : null}
+        {errors.paymentWindowHours ? (
+          <p data-form-error className="text-xs font-medium text-error">
+            {errors.paymentWindowHours}
+          </p>
+        ) : null}
         <p className="text-xs text-ink-500">Usulan awal 24 jam. Sesuaikan dengan kebiasaan toko.</p>
       </section>
 

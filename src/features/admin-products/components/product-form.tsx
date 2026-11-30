@@ -10,6 +10,7 @@ import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { EmptyState, ErrorState } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { useInvalidateProducts } from "../hooks/use-product-mutations";
@@ -134,7 +135,7 @@ function Field({
       </label>
       {children}
       {error ? (
-        <p className="flex items-center gap-1 text-xs font-medium text-error">
+        <p data-form-error className="flex items-center gap-1 text-xs font-medium text-error">
           <TriangleAlertIcon className="size-3.5" />
           {error}
         </p>
@@ -163,6 +164,7 @@ function ProductForm({
   const invalidate = useInvalidateProducts();
   const [values, setValues] = useState<ProductFormValues>(initial);
   const [errors, setErrors] = useState<ProductFormErrors>({});
+  const scrollToError = useScrollToFormError();
   const [specsText, setSpecsText] = useState(() => specsToText(initial.specs));
   const [deleting, setDeleting] = useState(false);
   const categories = useQuery(trpc.admin.categories.list.queryOptions());
@@ -185,6 +187,7 @@ function ProductForm({
         next[key] ??= issue.message;
       }
       setErrors(next);
+      scrollToError();
       return;
     }
     const { stock, ...fields } = parsed.data;
@@ -238,7 +241,11 @@ function ProductForm({
 
       <Section title="Foto produk">
         <ProductImagesField images={values.images} onChange={(images) => set("images", images)} />
-        {errors.images ? <p className="text-xs font-medium text-error">{errors.images}</p> : null}
+        {errors.images ? (
+          <p data-form-error className="text-xs font-medium text-error">
+            {errors.images}
+          </p>
+        ) : null}
       </Section>
 
       <Section title="Informasi produk">
