@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { MButton } from "@/components/mobile/m-button";
 import { authClient } from "@/lib/auth-client";
+import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, registerSchema, type FieldErrors, type RegisterInput } from "../schemas";
 import { AuthField } from "./auth-field";
@@ -18,6 +19,7 @@ export function RegisterForm({ next }: { next: string }) {
   const [values, setValues] = useState<RegisterInput>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors<RegisterInput>>({});
   const [pending, setPending] = useState(false);
+  const scrollToError = useScrollToFormError();
 
   function setField(field: keyof RegisterInput, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -29,6 +31,7 @@ export function RegisterForm({ next }: { next: string }) {
     const parsed = registerSchema.safeParse(values);
     if (!parsed.success) {
       setErrors(fieldErrorsOf(parsed.error));
+      scrollToError();
       return;
     }
     setPending(true);
@@ -36,7 +39,10 @@ export function RegisterForm({ next }: { next: string }) {
     if (error) {
       setPending(false);
       const message = authErrorMessage(error);
-      if (error.code?.startsWith("USER_ALREADY_EXISTS")) setErrors({ email: message });
+      if (error.code?.startsWith("USER_ALREADY_EXISTS")) {
+        setErrors({ email: message });
+        scrollToError();
+      }
       toast.error(message);
       return;
     }

@@ -74,7 +74,7 @@ export function AuthField({
         ) : null}
       </div>
       {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-error">
+        <p id={`${id}-error`} data-form-error className="text-xs font-medium text-error">
           {error}
         </p>
       ) : hint ? (

@@ -12,6 +12,7 @@ import { EmptyState, ErrorState } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
 import type { CategoryIconKey } from "@/lib/category-icon-keys";
+import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { categoryNameSchema } from "../schemas";
@@ -76,6 +77,7 @@ function CategoryForm({ target }: { target: Target }) {
   );
   const [error, setError] = useState<string>();
   const fieldId = useId();
+  const scrollToError = useScrollToFormError();
 
   const options = {
     onSuccess: async () => {
@@ -99,6 +101,7 @@ function CategoryForm({ target }: { target: Target }) {
     const parsed = categoryNameSchema.safeParse(name);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message);
+      scrollToError();
       return;
     }
     if (target.mode === "edit") update.mutate({ id: target.id, name: parsed.data, icon });
@@ -131,7 +134,9 @@ function CategoryForm({ target }: { target: Target }) {
             )}
           />
           {error ? (
-            <p className="text-xs font-medium text-error">{error}</p>
+            <p data-form-error className="text-xs font-medium text-error">
+              {error}
+            </p>
           ) : (
             <p className="text-xs font-medium text-ink-500">Tampil di menu dan filter katalog</p>
           )}

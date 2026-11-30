@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { MButton } from "@/components/mobile/m-button";
 import { authClient } from "@/lib/auth-client";
+import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, loginSchema, type FieldErrors, type LoginInput } from "../schemas";
 import { AuthField } from "./auth-field";
@@ -17,6 +18,7 @@ export function LoginForm({ next }: { next: string }) {
   const [errors, setErrors] = useState<FieldErrors<LoginInput>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const scrollToError = useScrollToFormError();
   const toCheckout = next.startsWith("/checkout");
 
   function setField(field: keyof LoginInput, value: string) {
@@ -30,6 +32,7 @@ export function LoginForm({ next }: { next: string }) {
     const parsed = loginSchema.safeParse(values);
     if (!parsed.success) {
       setErrors(fieldErrorsOf(parsed.error));
+      scrollToError();
       return;
     }
     setPending(true);
