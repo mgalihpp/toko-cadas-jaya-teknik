@@ -1,8 +1,37 @@
 "use client";
 
 import { Dialog } from "radix-ui";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+
+// iOS Safari tidak mendukung `interactive-widget`, jadi keyboard menutupi
+// elemen `fixed`. Ukur tinggi keyboard dari visualViewport dan angkat sheet.
+function useKeyboardInset(el: HTMLElement | null) {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv || !el) return;
+
+    const update = () => {
+      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      el.style.bottom = `${inset}px`;
+      el.style.maxHeight = `${Math.min(vv.height * 0.88, vv.height - 16)}px`;
+      const active = document.activeElement;
+      if (inset > 0 && active instanceof HTMLElement && el.contains(active)) {
+        active.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    };
+
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    update();
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      el.style.bottom = "";
+      el.style.maxHeight = "";
+    };
+  }, [el]);
+}
 
 export const SheetRoot = Dialog.Root;
 export const SheetTrigger = Dialog.Trigger;
@@ -24,10 +53,13 @@ export function BottomSheet({
 }: Omit<React.ComponentProps<typeof Dialog.Content>, "title"> & { title: string }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const startY = useRef<number | null>(null);
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
+  useKeyboardInset(contentEl);
   return (
     <Dialog.Portal>
       <Overlay />
       <Dialog.Content
+        ref={setContentEl}
         aria-describedby={undefined}
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-[430px] flex-col rounded-t-[20px] bg-white outline-none data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom",
