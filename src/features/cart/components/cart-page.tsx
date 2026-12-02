@@ -7,7 +7,6 @@ import {
   ShieldAlertIcon,
   ShoppingCartIcon,
   StoreIcon,
-  TagIcon,
   WifiOffIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -148,12 +147,6 @@ function CartBody({
             />
           ))}
         </ul>
-        <div className="h-2" />
-        <div className="flex items-center gap-2 bg-white p-3">
-          <TagIcon className="size-5 text-brand-600" strokeWidth={1.8} />
-          <p className="flex-1 text-sm font-medium text-ink-500">Belum ada voucher</p>
-          <ChevronRightIcon className="size-[18px] text-ink-500" />
-        </div>
       </div>
 
       <StickyBar>
