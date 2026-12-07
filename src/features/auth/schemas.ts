@@ -34,8 +34,25 @@ export const registerSchema = z.object({
     .max(128, "Kata sandi maksimal 128 karakter"),
 });
 
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Kata sandi minimal 8 karakter")
+      .max(128, "Kata sandi maksimal 128 karakter"),
+    confirm: z.string().min(1, "Ulangi kata sandi baru"),
+  })
+  .refine((value) => value.password === value.confirm, {
+    path: ["confirm"],
+    message: "Kata sandi tidak sama",
+  });
+
 export type LoginInput = z.input<typeof loginSchema>;
 export type RegisterInput = z.input<typeof registerSchema>;
+export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
 
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
