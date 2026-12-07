@@ -17,7 +17,8 @@
     "db:seed:orders": "bun scripts/seed-orders.ts",
     "auth:schema": "auth generate --config src/server/auth.ts --output src/server/db/schema/auth.ts -y",
     "verify": "bun scripts/verify-flow.ts",
-    "verify:reviews": "bun scripts/verify-reviews.ts"
+    "verify:reviews": "bun scripts/verify-reviews.ts",
+    "cron:expire-orders": "bun scripts/expire-orders.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

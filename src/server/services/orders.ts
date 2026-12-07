@@ -182,7 +182,9 @@ export async function markPaidInTx(
   await logStatus(tx, order.id, order.status, "dibayar", actorId, note);
 }
 
-export async function expireOverdueOrders() {
+export type ExpireResult = { checked: number; cancelled: number; failed: string[] };
+
+export async function expireOverdueOrders(): Promise<ExpireResult> {
   const overdue = await db
     .select({ code: orders.code })
     .from(orders)
@@ -193,18 +195,27 @@ export async function expireOverdueOrders() {
         lt(orders.expiresAt, new Date())
       )
     );
+  const result: ExpireResult = { checked: overdue.length, cancelled: 0, failed: [] };
   for (const { code } of overdue) {
-    await db.transaction(async (tx) => {
-      const order = await getOrderForUpdate(tx, code);
-      if (
-        order.status !== "menunggu_pembayaran" ||
-        !order.expiresAt ||
-        order.expiresAt > new Date()
-      ) {
-        return;
-      }
-      await cancelOrderInTx(tx, order, null, "Kedaluwarsa: batas waktu pembayaran terlewati");
-    });
+    try {
+      const cancelled = await db.transaction(async (tx) => {
+        const order = await getOrderForUpdate(tx, code);
+        if (
+          order.status !== "menunggu_pembayaran" ||
+          !order.expiresAt ||
+          order.expiresAt > new Date()
+        ) {
+          return false;
+        }
+        await cancelOrderInTx(tx, order, null, "Kedaluwarsa: batas waktu pembayaran terlewati");
+        return true;
+      });
+      if (cancelled) result.cancelled++;
+    } catch (error) {
+      // Satu pesanan yang gagal tidak boleh menghentikan pesanan lainnya.
+      console.error(`[expireOverdueOrders] gagal membatalkan ${code}`, error);
+      result.failed.push(code);
+    }
   }
-  return overdue.length;
+  return result;
 }
