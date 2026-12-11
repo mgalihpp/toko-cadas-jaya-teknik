@@ -10,6 +10,8 @@ function useKeyboardInset(el: HTMLElement | null) {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv || !el) return;
+    // Di layar lebar sheet tampil sebagai dialog di tengah, jadi tidak perlu diangkat.
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
 
     const update = () => {
       const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
@@ -62,7 +64,7 @@ export function BottomSheet({
         ref={setContentEl}
         aria-describedby={undefined}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-[430px] flex-col rounded-t-[20px] bg-white outline-none data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom",
+          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-[430px] flex-col rounded-t-[20px] bg-white outline-none data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom lg:top-1/2 lg:bottom-auto lg:max-h-[80svh] lg:max-w-[480px] lg:-translate-y-1/2 lg:rounded-[20px] lg:pb-2 lg:data-open:fade-in-0 lg:data-open:zoom-in-95 lg:data-open:slide-in-from-bottom-0 lg:data-closed:fade-out-0 lg:data-closed:slide-out-to-bottom-0",
           className,
         )}
         {...props}
@@ -101,7 +103,7 @@ export function SideDrawer({
       <Dialog.Content
         aria-describedby={undefined}
         className={cn(
-          "fixed inset-y-0 left-1/2 z-50 flex w-[316px] max-w-[85vw] -translate-x-[min(215px,50vw)] flex-col rounded-r-[20px] bg-white shadow-[8px_0_30px_rgba(0,0,0,.25)] outline-none data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left",
+          "fixed inset-y-0 left-1/2 z-50 flex w-[316px] max-w-[85vw] -translate-x-[min(215px,50vw)] flex-col lg:left-0 lg:translate-x-0 rounded-r-[20px] bg-white shadow-[8px_0_30px_rgba(0,0,0,.25)] outline-none data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left",
           className,
         )}
         {...props}

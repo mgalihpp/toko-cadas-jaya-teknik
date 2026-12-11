@@ -5,4 +5,5 @@ export {
   AdminShell,
   type AdminShellUser,
 } from "./admin-shell";
-export { StoreShell } from "./store-shell";
+// StoreShell dan storeMainClass diimpor langsung dari "./store-shell", karena header desktopnya
+// mengambil data di server dan tidak boleh ikut ke bundle komponen client admin.
