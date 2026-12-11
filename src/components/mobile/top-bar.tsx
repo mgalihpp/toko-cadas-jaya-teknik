@@ -44,16 +44,20 @@ export function TopBar({
   return (
     <header
       className={cn(
-        "sticky top-0 z-20 flex h-14 shrink-0 items-center gap-0.5 border-b border-ink-200 bg-white px-1",
+        "sticky top-0 z-20 flex h-14 shrink-0 items-center gap-0.5 border-b border-ink-200 bg-white px-1 lg:static lg:mb-4 lg:h-auto lg:border-0 lg:bg-transparent lg:px-0",
         className,
       )}
     >
-      {hideBack ? <span className="w-3" /> : <BackButton href={backHref} />}
-      <h1 className="min-w-0 flex-1 truncate text-[17px] leading-[1.35] font-bold text-ink-900">
+      {hideBack ? <span className="w-3 lg:hidden" /> : <BackButton href={backHref} className="lg:hidden" />}
+      <h1 className="min-w-0 flex-1 truncate text-[17px] leading-[1.35] font-bold text-ink-900 lg:text-[22px]">
         {title}
       </h1>
       {right}
-      {cart ? <CartButton /> : null}
+      {cart ? (
+        <span className="lg:hidden">
+          <CartButton />
+        </span>
+      ) : null}
     </header>
   );
 }

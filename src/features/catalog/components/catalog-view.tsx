@@ -113,7 +113,7 @@ function MoreProducts({
         <ProductCard key={product.id} product={product} />
       ))}
       {done ? null : (
-        <div ref={sentinel} className="col-span-2 grid grid-cols-2 gap-2.5">
+        <div ref={sentinel} className="col-span-full grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
           {loading ? (
             <>
               <ProductCardSkeleton />
@@ -261,7 +261,7 @@ export function CatalogView({ filters }: { filters: CatalogFilters }) {
       ) : (
         <div
           className={cn(
-            "grid grid-cols-2 gap-2.5 px-3 py-2.5 transition-opacity",
+            "grid grid-cols-2 gap-2.5 px-3 py-2.5 transition-opacity lg:grid-cols-4 lg:gap-4 lg:px-0",
             isPending && "pointer-events-none opacity-60",
           )}
           aria-busy={isPending}
