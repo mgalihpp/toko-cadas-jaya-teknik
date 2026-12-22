@@ -1,6 +1,7 @@
 "use client";
 
 import { LockIcon, MailIcon, ShoppingCartIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -87,13 +88,12 @@ export function LoginForm({ next }: { next: string }) {
           invalid={Boolean(formError)}
           disabled={pending}
         />
-        <button
-          type="button"
-          onClick={() => toast.info("Hubungi toko untuk mengatur ulang kata sandi.")}
+        <Link
+          href={values.email ? `/lupa-sandi?email=${encodeURIComponent(values.email.trim())}` : "/lupa-sandi"}
           className="self-end text-[13px] font-bold text-brand-600"
         >
           Lupa kata sandi?
-        </button>
+        </Link>
         <MButton type="submit" size="lg" block loading={pending}>
           {pending ? "Memproses…" : "Masuk"}
         </MButton>

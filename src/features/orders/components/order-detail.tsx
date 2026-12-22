@@ -3,6 +3,7 @@
 import {
   CheckIcon,
   ClockIcon,
+  MessageCircleIcon,
   PhoneIcon,
   TriangleAlertIcon,
   UploadIcon,
@@ -22,6 +23,7 @@ import { ProductThumb } from "@/features/cart";
 import { OrderItemReview } from "@/features/reviews";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { whatsAppLink } from "@/lib/whatsapp";
 import { useTRPC } from "@/trpc/client";
 import { canCancel, canUploadProof } from "../constants";
 import { useCancelOrder, useOrder } from "../hooks/use-orders";
@@ -293,7 +295,12 @@ export function OrderDetail({ code }: { code: string }) {
   const proof = order.payments.find((p) => p.proofUrl)?.proofUrl ?? null;
   const steps = buildSteps(order, rejected);
   const phone = settings?.phone.trim();
-  const contact = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "/kontak";
+  const whatsApp = whatsAppLink(
+    phone,
+    `Halo Cadas Jaya Teknik, saya ingin menanyakan pesanan ${order.code} (total ${formatRupiah(order.total)}).`,
+  );
+  const contact = whatsApp ?? (phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "/kontak");
+  const external = contact.startsWith("https://") ? { target: "_blank", rel: "noreferrer" } : {};
 
   const done = order.status === "selesai";
 
@@ -360,15 +367,30 @@ export function OrderDetail({ code }: { code: string }) {
       </section>
 
       <StickyBar>
+        {whatsApp && (rejected || canUploadProof(order)) ? (
+          <a
+            href={whatsApp}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Chat toko lewat WhatsApp"
+            className="flex size-[50px] shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-brand-600 bg-white text-brand-700"
+          >
+            <MessageCircleIcon className="size-[22px]" strokeWidth={1.8} />
+          </a>
+        ) : null}
         {rejected || canUploadProof(order) ? (
           <MLink href={`/pesanan/${order.code}/bayar`} size="lg" block>
             <UploadIcon className="size-[18px]" />
             {rejected ? "Unggah ulang bukti" : "Bayar sekarang"}
           </MLink>
         ) : (
-          <a href={contact} className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand-600 bg-white text-[15px] font-bold text-brand-700">
-            <PhoneIcon className="size-[18px]" />
-            Hubungi toko
+          <a
+            href={contact}
+            {...external}
+            className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand-600 bg-white text-[15px] font-bold text-brand-700"
+          >
+            {whatsApp ? <MessageCircleIcon className="size-[18px]" /> : <PhoneIcon className="size-[18px]" />}
+            {whatsApp ? "Chat toko via WhatsApp" : "Hubungi toko"}
           </a>
         )}
         {canCancel(order) && !rejected ? (

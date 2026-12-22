@@ -1,4 +1,10 @@
 import "server-only";
 
-export { AdminLoginPage, LoginPage, RegisterPage } from "./components/auth-pages";
+export {
+  AdminLoginPage,
+  ForgotPasswordPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage,
+} from "./components/auth-pages";
 export { redirectIfAdmin, redirectIfSignedIn } from "./session";

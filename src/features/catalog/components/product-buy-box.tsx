@@ -11,15 +11,11 @@ import { StickyBar } from "@/components/mobile/sticky-bar";
 import { setPreferredFulfillment, type Fulfillment } from "@/features/checkout/preference";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { toWhatsAppNumber } from "@/lib/whatsapp";
 import { useTRPC } from "@/trpc/client";
 import { useAddToCart } from "../hooks/use-add-to-cart";
 import type { ProductDetail } from "../types";
 import { ProductImage } from "./product-image";
-
-function toWhatsAppNumber(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
-}
 
 function Stepper({
   value,
