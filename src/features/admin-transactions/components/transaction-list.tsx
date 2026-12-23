@@ -117,6 +117,8 @@ function StatusPill({ status }: { status: PaymentStatus }) {
   );
 }
 
+const isReversed = ({ from, to }: DateRangeValue) => Boolean(from && to && from > to);
+
 export function TransactionList() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -124,6 +126,7 @@ export function TransactionList() {
   const [method, setMethod] = useState<Method>("semua");
   const [status, setStatus] = useState<Status>("semua");
   const [pickedRange, setPickedRange] = useState<DateRangeValue | null>(null);
+  const [draftRange, setDraftRange] = useState<DateRangeValue | null>(null);
   const [page, setPage] = useState(1);
   const [filterOpen, setFilterOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -151,10 +154,22 @@ export function TransactionList() {
   const transferShare = total > 0 ? Math.round(((summary?.transfer ?? 0) / total) * 100) : 0;
   const cashShare = total > 0 ? 100 - transferShare : 0;
   const dateActive = Boolean(range.from || range.to);
+  const sheetRange = draftRange ?? range;
+  const sheetReversed = isReversed(sheetRange);
 
   function filterBy(change: () => void) {
     change();
     setPage(1);
+  }
+
+  function setFilterSheet(open: boolean) {
+    setFilterOpen(open);
+    setDraftRange(null);
+  }
+
+  function pickSheetRange(next: DateRangeValue) {
+    setDraftRange(next);
+    if (!isReversed(next)) filterBy(() => setPickedRange(next));
   }
 
   function pickChip(value: (typeof CHIPS)[number]["value"]) {
@@ -415,7 +430,7 @@ export function TransactionList() {
         )}
       </div>
 
-      <SheetRoot open={filterOpen} onOpenChange={setFilterOpen}>
+      <SheetRoot open={filterOpen} onOpenChange={setFilterSheet}>
         <BottomSheet title="Filter transaksi">
           <div className="flex h-12 items-center gap-1 pr-2 pl-4">
             <p className="flex-1 text-[17px] font-bold text-ink-900">Filter tanggal</p>
@@ -434,23 +449,32 @@ export function TransactionList() {
                 {label}
                 <input
                   type="date"
-                  value={range[key]}
-                  onChange={(e) => filterBy(() => setPickedRange({ ...range, [key]: e.target.value }))}
+                  value={sheetRange[key]}
+                  aria-invalid={sheetReversed}
+                  onChange={(e) => pickSheetRange({ ...sheetRange, [key]: e.target.value })}
                   className="h-12 rounded-[10px] border-[1.5px] border-ink-200 px-3 text-sm font-normal"
                 />
               </label>
             ))}
+            {sheetReversed ? (
+              <p role="alert" className="col-span-2 text-xs font-medium text-error">
+                Tanggal awal tidak boleh setelah tanggal akhir
+              </p>
+            ) : null}
           </div>
           <div className="flex gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px]">
             <MButton
               variant="outline"
               size="lg"
               className="w-[110px]"
-              onClick={() => filterBy(() => setPickedRange(null))}
+              onClick={() => {
+                setDraftRange(null);
+                filterBy(() => setPickedRange(null));
+              }}
             >
               Reset
             </MButton>
-            <MButton size="lg" block onClick={() => setFilterOpen(false)}>
+            <MButton size="lg" block disabled={sheetReversed} onClick={() => setFilterSheet(false)}>
               Terapkan
             </MButton>
           </div>

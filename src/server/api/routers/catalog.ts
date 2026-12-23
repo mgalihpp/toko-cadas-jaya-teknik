@@ -15,6 +15,7 @@ import {
   or,
 } from "drizzle-orm";
 import { z } from "zod";
+import { REVERSED_PRICE_MESSAGE, isReversedPriceRange } from "@/features/catalog/schemas";
 import { CONDITIONS, categories, productImages, products } from "@/server/db/schema";
 import { available, likePattern, pageCount } from "@/server/db/helpers";
 import { visibleRatingSummary } from "@/server/services/reviews";
@@ -47,7 +48,10 @@ export const listInput = z.object({
   sort: z.enum(["terbaru", "termurah", "termahal"]).default("terbaru"),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(1).max(48).default(12),
-});
+}).refine(
+  (input) => !isReversedPriceRange(input.minPrice, input.maxPrice),
+  { message: REVERSED_PRICE_MESSAGE, path: ["minPrice"] },
+);
 
 export const catalogRouter = createTRPCRouter({
   categories: publicProcedure.query(async ({ ctx }) => {

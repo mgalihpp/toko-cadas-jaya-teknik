@@ -16,6 +16,9 @@ import { available, pageCount } from "@/server/db/helpers";
 
 const range = z.object({ from: z.date(), to: z.date() });
 
+const notReversed = (v: { from?: Date; to?: Date }) => !v.from || !v.to || v.from <= v.to;
+const reversedRange = { message: "Tanggal awal tidak boleh setelah tanggal akhir" };
+
 const confirmer = alias(users, "confirmer");
 
 export const adminFinanceRouter = createTRPCRouter({
@@ -28,7 +31,7 @@ export const adminFinanceRouter = createTRPCRouter({
         to: z.date().optional(),
         page: z.number().int().min(1).default(1),
         pageSize: z.number().int().min(1).max(100).default(20),
-      })
+      }).refine(notReversed, reversedRange)
     )
     .query(async ({ ctx, input }) => {
       const where = and(
@@ -79,7 +82,7 @@ export const adminFinanceRouter = createTRPCRouter({
     }),
 
   sales: adminProcedure
-    .input(range.extend({ groupBy: z.enum(["day", "month"]).default("day") }))
+    .input(range.extend({ groupBy: z.enum(["day", "month"]).default("day") }).refine(notReversed, reversedRange))
     .query(async ({ ctx, input }) => {
       const unit = sql.raw(`'${input.groupBy}'`);
       const period = sql<string>`to_char(date_trunc(${unit}, ${payments.confirmedAt} AT TIME ZONE 'Asia/Jakarta'), 'YYYY-MM-DD')`;
@@ -105,7 +108,7 @@ export const adminFinanceRouter = createTRPCRouter({
       };
     }),
 
-  breakdown: adminProcedure.input(range).query(async ({ ctx, input }) => {
+  breakdown: adminProcedure.input(range.refine(notReversed, reversedRange)).query(async ({ ctx, input }) => {
     const paid = and(
       eq(payments.status, "diterima"),
       gte(payments.confirmedAt, input.from),

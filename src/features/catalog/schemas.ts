@@ -58,6 +58,13 @@ const searchParamsSchema = z.object({
   ),
 });
 
+export const REVERSED_PRICE_MESSAGE = "Harga minimum tidak boleh lebih besar dari harga maksimum";
+
+/** Harga minimum di atas maksimum. Batas yang sama, atau hanya salah satu batas, tetap valid. */
+export function isReversedPriceRange(minPrice?: number, maxPrice?: number): boolean {
+  return minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice;
+}
+
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
 export function parseCatalogSearchParams(params: RawSearchParams): CatalogFilters {
@@ -66,12 +73,13 @@ export function parseCatalogSearchParams(params: RawSearchParams): CatalogFilter
     kondisi: params.kondisi ?? params.condition,
     kategori: params.kategori ?? params.category,
   });
+  const reversed = isReversedPriceRange(p.min, p.max);
   return {
     q: p.q,
     categorySlugs: p.kategori,
     condition: p.kondisi,
-    minPrice: p.min,
-    maxPrice: p.max,
+    minPrice: reversed ? undefined : p.min,
+    maxPrice: reversed ? undefined : p.max,
     inStock: p.tersedia === "1" ? true : undefined,
     sort: p.urut,
     page: p.hal,

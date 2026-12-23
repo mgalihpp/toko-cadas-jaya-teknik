@@ -4,7 +4,12 @@ import { CheckIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CLEARED_FILTERS, type CatalogFilters } from "../schemas";
+import {
+  CLEARED_FILTERS,
+  REVERSED_PRICE_MESSAGE,
+  isReversedPriceRange,
+  type CatalogFilters,
+} from "../schemas";
 import type { CategoryWithCount } from "../types";
 import {
   PriceSlider,
@@ -15,6 +20,7 @@ import {
 } from "./filter-controls";
 
 const SLIDER_DELAY_MS = 500;
+const PRICE_ERROR_ID = "filter-harga-error";
 
 const CONDITION_OPTIONS = [
   { value: undefined, label: "Semua" },
@@ -35,10 +41,12 @@ function PriceField({
   label,
   value,
   onCommit,
+  invalid,
 }: {
   label: string;
   value: number;
   onCommit: (value: number | undefined) => void;
+  invalid: boolean;
 }) {
   const [text, setText] = useState<string | null>(null);
 
@@ -53,6 +61,8 @@ function PriceField({
       type="text"
       inputMode="numeric"
       aria-label={label}
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? PRICE_ERROR_ID : undefined}
       value={text === null ? formatRupiah(value) : text && formatRupiah(text)}
       onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 12))}
       onBlur={commit}
@@ -77,10 +87,17 @@ function PriceSection({
     setSynced({ minPrice, maxPrice });
     setDraft({ minPrice, maxPrice });
   }
+  const isReversed = (range: PriceFilter) =>
+    isReversedPriceRange(range.minPrice ?? bounds.lo, range.maxPrice ?? bounds.hi);
+  const reversed = isReversed(draft);
 
+  // Rentang terbalik ditahan di draft dengan pesan, tidak diterapkan ke URL.
   function commit(next: PriceFilter) {
+    if (isReversed(next)) {
+      setDraft(next);
+      return;
+    }
     let { minPrice: from, maxPrice: to } = next;
-    if (from !== undefined && to !== undefined && from > to) [from, to] = [to, from];
     if (from !== undefined && from <= bounds.lo) from = undefined;
     if (to !== undefined && to >= bounds.hi) to = undefined;
     setDraft({ minPrice: from, maxPrice: to });
@@ -90,6 +107,7 @@ function PriceSection({
   // Geser lewat keyboard tidak punya momen "dilepas", jadi tunggu sebentar lalu terapkan.
   useEffect(() => {
     if (draft.minPrice === minPrice && draft.maxPrice === maxPrice) return;
+    if (reversed) return;
     const timer = setTimeout(() => commit(draft), SLIDER_DELAY_MS);
     return () => clearTimeout(timer);
   });
@@ -102,6 +120,7 @@ function PriceSection({
           label="Harga minimum"
           value={draft.minPrice ?? bounds.lo}
           onCommit={(value) => commit({ ...draft, minPrice: value })}
+          invalid={reversed}
         />
         <span className="text-sm text-ink-500" aria-hidden>
           –
@@ -110,8 +129,14 @@ function PriceSection({
           label="Harga maksimum"
           value={draft.maxPrice ?? bounds.hi}
           onCommit={(value) => commit({ ...draft, maxPrice: value })}
+          invalid={reversed}
         />
       </div>
+      {reversed ? (
+        <p id={PRICE_ERROR_ID} role="alert" className="text-[13px] leading-[1.35] text-error">
+          {REVERSED_PRICE_MESSAGE}
+        </p>
+      ) : null}
       <PriceSlider
         bounds={bounds}
         minPrice={draft.minPrice}

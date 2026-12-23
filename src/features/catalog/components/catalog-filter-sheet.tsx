@@ -8,7 +8,13 @@ import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
-import { CLEARED_FILTERS, toProductListInput, type CatalogFilters } from "../schemas";
+import {
+  CLEARED_FILTERS,
+  REVERSED_PRICE_MESSAGE,
+  isReversedPriceRange,
+  toProductListInput,
+  type CatalogFilters,
+} from "../schemas";
 import type { CategoryWithCount } from "../types";
 import { PriceSlider, SwitchTrack, usePriceBounds } from "./filter-controls";
 
@@ -81,10 +87,11 @@ export function CatalogFilterSheet({
     if (open) setDraft(initial());
   }
 
+  const reversed = isReversedPriceRange(draft.minPrice, draft.maxPrice);
   const { data: preview } = useQuery(
     trpc.catalog.products.queryOptions(
       { ...toProductListInput({ ...filters, ...draft, page: 1 }), pageSize: 1 },
-      { enabled: open, placeholderData: (prev) => prev }
+      { enabled: open && !reversed, placeholderData: (prev) => prev }
     )
   );
   const min = draft.minPrice ?? bounds.lo;
@@ -162,6 +169,11 @@ export function CatalogFilterSheet({
               <span className="text-sm text-ink-500">–</span>
               <PriceInput value={max} label="Harga maksimum" />
             </div>
+            {reversed ? (
+              <p role="alert" className="text-[13px] leading-[1.35] text-error">
+                {REVERSED_PRICE_MESSAGE}
+              </p>
+            ) : null}
           </section>
 
           <button
@@ -188,6 +200,7 @@ export function CatalogFilterSheet({
           </MButton>
           <MButton
             block
+            disabled={reversed}
             onClick={() => {
               onApply(draft);
               onOpenChange(false);

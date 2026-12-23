@@ -82,7 +82,11 @@ export const adminStockRouter = createTRPCRouter({
       z.object({
         productId: z.uuid(),
         newPhysical: z.number().int().min(0),
-        note: z.string().trim().max(300).optional(),
+        note: z
+          .string({ error: "Alasan perubahan wajib diisi" })
+          .trim()
+          .min(3, "Alasan perubahan minimal 3 karakter")
+          .max(300, "Alasan perubahan maksimal 300 karakter"),
       })
     )
     .mutation(async ({ ctx, input }) => {
