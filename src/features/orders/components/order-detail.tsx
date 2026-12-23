@@ -4,6 +4,7 @@ import {
   CheckIcon,
   CircleCheckIcon,
   ClockIcon,
+  FileTextIcon,
   MessageCircleIcon,
   PhoneIcon,
   TriangleAlertIcon,
@@ -475,6 +476,10 @@ export function OrderDetail({ code }: { code: string }) {
               )}
             </Row>
           ) : null}
+          <MLink href={`/pesanan/${order.code}/invoice`} variant="outline" size="sm" block>
+            <FileTextIcon className="size-[18px]" />
+            Lihat invoice
+          </MLink>
         </section>
       </div>
 
