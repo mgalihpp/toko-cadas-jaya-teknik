@@ -2,6 +2,7 @@
 
 import {
   CheckIcon,
+  CircleCheckIcon,
   ClockIcon,
   MessageCircleIcon,
   PhoneIcon,
@@ -12,24 +13,34 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
+import { DesktopBreadcrumb } from "@/components/desktop/breadcrumb";
+import { useIsDesktop } from "@/components/desktop/use-is-desktop";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { BackButton } from "@/components/mobile/top-bar";
 import { EmptyState } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import { accountCardClass } from "@/features/account";
 import { ProductThumb } from "@/features/cart";
-import { OrderItemReview } from "@/features/reviews";
+import { OrderItemReview, ReviewForm } from "@/features/reviews";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { whatsAppLink } from "@/lib/whatsapp";
 import { useTRPC } from "@/trpc/client";
 import { canCancel, canUploadProof } from "../constants";
-import { useCancelOrder, useOrder } from "../hooks/use-orders";
+import { useOrder } from "../hooks/use-orders";
 import type { OrderDetail as Order, OrderStatus } from "../types";
+import { CancelOrderSheet } from "./order-cancel-sheet";
 
-type Step = { key: string; label: string; note?: string; state: "done" | "current" | "upcoming" | "failed" };
+type Step = {
+  key: string;
+  label: string;
+  note?: string;
+  /** Tambahan di belakang catatan, hanya di desktop. */
+  desktopNote?: string;
+  state: "done" | "current" | "upcoming" | "failed";
+};
 
 const FLOW: OrderStatus[] = ["menunggu_pembayaran", "menunggu_konfirmasi", "dibayar", "diproses", "selesai"];
 
@@ -107,15 +118,16 @@ function buildSteps(order: Order, rejected: Order["payments"][number] | undefine
       key,
       label,
       note: done && when ? formatDateTime(when) : undefined,
+      desktopNote: key === "dibayar" && !transfer ? "Tunai" : undefined,
       state: key === "selesai" && done ? "done" : current ? "current" : done ? "done" : "upcoming",
     });
   }
   return steps;
 }
 
-function Timeline({ steps }: { steps: Step[] }) {
+function Timeline({ steps, compact }: { steps: Step[]; compact: boolean }) {
   return (
-    <ol className="flex flex-col pt-1.5">
+    <ol className={cn("flex flex-col pt-1.5", !compact && "lg:pt-2")}>
       {steps.map((step, i) => {
         const last = i === steps.length - 1;
         const dot =
@@ -127,10 +139,10 @@ function Timeline({ steps }: { steps: Step[] }) {
                 ? "bg-brand-600 shadow-[0_0_0_5px_var(--color-brand-100)]"
                 : "bg-ink-300";
         return (
-          <li key={step.key} className="relative flex gap-3 pb-4 last:pb-0">
+          <li key={step.key} className={cn("relative flex gap-3 pb-4 last:pb-0", !compact && "lg:pb-[18px] lg:last:pb-0")}>
             <span className={cn("z-10 flex size-6 shrink-0 items-center justify-center rounded-full", dot)}>
-              {step.state === "done" ? <CheckIcon className="size-4 text-white" strokeWidth={3} /> : null}
-              {step.state === "failed" ? <XIcon className="size-4 text-white" strokeWidth={3} /> : null}
+              {step.state === "done" ? <CheckIcon className="size-4 text-white lg:size-3.5" strokeWidth={3} /> : null}
+              {step.state === "failed" ? <XIcon className="size-4 text-white lg:size-3.5" strokeWidth={3} /> : null}
               {step.state === "current" ? <span className="size-2 rounded-full bg-white" /> : null}
             </span>
             {last ? null : (
@@ -143,10 +155,17 @@ function Timeline({ steps }: { steps: Step[] }) {
               />
             )}
             <div className="flex flex-col gap-0.5">
-              <p className={cn("text-sm font-bold", step.state === "upcoming" ? "text-ink-500" : "text-ink-900")}>
+              <p className={cn("text-sm font-bold lg:leading-[1.35]", step.state === "upcoming" ? "text-ink-500" : "text-ink-900")}>
                 {step.label}
               </p>
-              {step.note ? <p className="text-xs text-ink-500">{step.note}</p> : <p className="h-4" />}
+              {step.note ? (
+                <p className="text-xs text-ink-500 lg:leading-[1.35]">
+                  {step.note}
+                  {step.desktopNote ? <span className="hidden lg:inline"> · {step.desktopNote}</span> : null}
+                </p>
+              ) : (
+                <p className="h-4 lg:hidden" />
+              )}
             </div>
           </li>
         );
@@ -201,7 +220,12 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
                     ? "Pesanan diproses"
                     : "Pesanan selesai",
               titleTone: "text-success",
-              icon: <CheckIcon className="size-5 shrink-0 text-success" strokeWidth={2.4} />,
+              icon: (
+                <>
+                  <CheckIcon className="size-5 shrink-0 text-success lg:hidden" strokeWidth={2.4} />
+                  <CircleCheckIcon className="hidden size-[22px] shrink-0 text-success lg:block" strokeWidth={2} />
+                </>
+              ),
               body:
                 order.status === "selesai"
                   ? "Terima kasih sudah belanja. Beri ulasan untuk produk yang kamu beli, ulasanmu langsung tampil di halaman produk."
@@ -211,8 +235,8 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
     <div className={cn("flex gap-2.5 rounded-[10px] border p-3", config.tone)}>
       {config.icon}
       <div className="flex flex-col gap-0.5">
-        <p className={cn("text-sm font-bold", config.titleTone)}>{config.title}</p>
-        <p className="text-[13px] text-ink-900">{config.body}</p>
+        <p className={cn("text-sm font-bold lg:leading-[1.35]", config.titleTone)}>{config.title}</p>
+        <p className="text-[13px] text-ink-900 lg:leading-[1.35]">{config.body}</p>
       </div>
     </div>
   );
@@ -221,40 +245,57 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2">
-      <p className="flex-1 text-sm text-ink-500">{label}</p>
-      <div className="text-sm font-medium text-ink-900">{children}</div>
+      <p className="flex-1 text-sm text-ink-500 lg:leading-[1.35]">{label}</p>
+      <div className="text-sm font-medium text-ink-900 lg:leading-[1.35]">{children}</div>
     </div>
   );
 }
 
-function Header({ code }: { code?: string }) {
+function Header({ code, badge = true }: { code: string; badge?: boolean }) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-0.5 border-b border-ink-200 bg-white px-1">
-      <BackButton href="/pesanan" />
-      <h1 className="flex-1 text-[17px] font-bold text-ink-900">Detail pesanan</h1>
-      {code ? (
-        <span className="mr-3 rounded-md bg-toast px-2 py-[3px] text-[11px] font-bold text-white">{code}</span>
-      ) : null}
-    </header>
+    <>
+      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-0.5 border-b border-ink-200 bg-white px-1 lg:hidden">
+        <BackButton href="/pesanan" />
+        <h1 className="flex-1 text-[17px] font-bold text-ink-900">Detail pesanan</h1>
+        {badge ? (
+          <span className="mr-3 rounded-md bg-toast px-2 py-[3px] text-[11px] font-bold text-white">{code}</span>
+        ) : null}
+      </header>
+      <DesktopBreadcrumb items={[{ label: "Pesanan saya", href: "/pesanan" }, { label: code }]} />
+      <div className="mb-4 hidden items-center gap-2.5 lg:flex">
+        <h1 className="flex-1 text-[26px] leading-[1.35] font-bold text-ink-900">Detail pesanan</h1>
+        {badge ? (
+          <span className="rounded-sm bg-toast px-2 py-[3px] text-[11px] leading-[1.2] font-bold text-white">
+            {code}
+          </span>
+        ) : null}
+      </div>
+    </>
   );
 }
+
+const sectionTitle = "text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]";
+const gridClass = "lg:grid lg:items-start lg:gap-x-6 lg:gap-y-[18px]";
+const wideAside = "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_442px]";
 
 export function OrderDetail({ code }: { code: string }) {
   const { data: order, isPending, isError, error, refetch } = useOrder(code);
   const trpc = useTRPC();
   const { data: settings } = useQuery(trpc.settings.get.queryOptions());
-  const cancel = useCancelOrder();
+  const isDesktop = useIsDesktop();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [proofOpen, setProofOpen] = useState(false);
+  const [reviewItemId, setReviewItemId] = useState<string | null>(null);
 
   if (isPending) {
     return (
       <div className="flex flex-1 flex-col">
-        <Header />
-        <div role="status" className="flex flex-col gap-1.5">
-          <Skeleton className="h-24 rounded-none" />
-          <Skeleton className="h-64 rounded-none" />
-          <Skeleton className="h-40 rounded-none" />
+        <Header code={code} badge={false} />
+        <div role="status" className={cn("flex flex-col gap-1.5", gridClass, wideAside)}>
+          <span className="sr-only">Memuat detail pesanan</span>
+          <Skeleton className="h-24 rounded-none lg:h-16 lg:rounded-[12px]" />
+          <Skeleton className="h-64 rounded-none lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:h-[420px] lg:rounded-[12px]" />
+          <Skeleton className="h-40 rounded-none lg:h-56 lg:rounded-[12px]" />
         </div>
       </div>
     );
@@ -264,8 +305,9 @@ export function OrderDetail({ code }: { code: string }) {
     const notFound = error.data?.code === "NOT_FOUND";
     return (
       <div className="flex flex-1 flex-col">
-        <Header />
+        <Header code={code} badge={false} />
         <EmptyState
+          className={cn("lg:px-6 lg:py-14", accountCardClass)}
           icon={notFound ? TriangleAlertIcon : WifiOffIcon}
           title={notFound ? "Pesanan tidak ditemukan" : "Koneksi terputus"}
           description={
@@ -303,147 +345,154 @@ export function OrderDetail({ code }: { code: string }) {
   const external = contact.startsWith("https://") ? { target: "_blank", rel: "noreferrer" } : {};
 
   const done = order.status === "selesai";
+  const canPay = canUploadProof(order);
+  const card = cn("bg-white p-3", accountCardClass);
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px]">
+    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
       <Header code={order.code} />
-      <section className="bg-white p-3">
-        <Banner order={order} rejected={rejected} />
-      </section>
-      <div className="h-1.5" />
-      <section className="flex flex-col gap-1.5 bg-white p-3">
-        <h2 className="text-[15px] font-bold text-ink-900">Riwayat status</h2>
-        <Timeline steps={steps} />
-      </section>
-      <div className="h-1.5" />
-      <section className={cn("flex flex-col bg-white p-3", done ? "gap-3" : "gap-2.5")}>
-        <h2 className="text-[15px] font-bold text-ink-900">Produk</h2>
-        {order.items.map((item, i) => (
-          <div key={item.id} className={cn("flex flex-col gap-2.5", done && i > 0 && "border-t border-ink-200 pt-3")}>
-            <div className="flex items-center gap-2.5">
-              <ProductThumb src={item.image} alt="" className="size-14" />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="line-clamp-2 text-[13px] font-medium text-ink-900">{item.productName}</p>
-                <p className="text-xs text-ink-500">
-                  {formatRupiah(item.unitPrice)} · x{item.quantity}
+      <div
+        className={cn(
+          "flex flex-1 flex-col lg:flex-none lg:grid-rows-[auto_auto_1fr]",
+          gridClass,
+          done ? "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]" : wideAside,
+        )}
+      >
+        <section aria-label="Status pesanan" className="bg-white p-3 lg:bg-transparent lg:p-0">
+          <Banner order={order} rejected={rejected} />
+        </section>
+        <div className="h-1.5 lg:hidden" />
+        <section className={cn("flex flex-col gap-1.5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:gap-2", card)}>
+          <h2 className={sectionTitle}>Riwayat status</h2>
+          <Timeline steps={steps} compact={done} />
+          <StickyBar className={done ? "lg:hidden" : "lg:mt-[18px]"}>
+            {whatsApp && canPay ? (
+              <a
+                href={whatsApp}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Chat toko lewat WhatsApp"
+                className="flex size-[50px] shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-brand-600 bg-white text-brand-700 lg:hidden"
+              >
+                <MessageCircleIcon className="size-[22px]" strokeWidth={1.8} />
+              </a>
+            ) : null}
+            {canPay ? (
+              <MLink
+                href={`/pesanan/${order.code}/bayar`}
+                size="lg"
+                block
+                className={rejected ? undefined : "w-auto min-w-0 flex-auto px-2 text-sm lg:h-12 lg:flex-1 lg:px-4 lg:text-[15px]"}
+              >
+                <UploadIcon className="size-[18px]" />
+                {rejected ? "Unggah ulang bukti" : "Bayar sekarang"}
+              </MLink>
+            ) : (
+              <a
+                href={contact}
+                {...external}
+                className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand-600 bg-white text-[15px] font-bold text-brand-700 lg:h-12 lg:px-4"
+              >
+                {whatsApp ? <MessageCircleIcon className="size-[18px] lg:hidden" /> : null}
+                <PhoneIcon className={cn("size-[18px]", whatsApp && "hidden lg:block")} strokeWidth={2} />
+                {whatsApp ? <span className="lg:hidden">Chat toko via WhatsApp</span> : null}
+                <span className={whatsApp ? "hidden lg:inline" : undefined}>Hubungi toko</span>
+              </a>
+            )}
+            {canCancel(order) && !rejected ? (
+              <MButton variant="dangerOutline" size="lg" className="min-w-0 flex-auto px-2 text-sm lg:h-12 lg:flex-1 lg:px-4 lg:text-[15px]" onClick={() => setCancelOpen(true)}>
+                <span>
+                  Batalkan<span className="lg:hidden"> pesanan</span>
+                </span>
+              </MButton>
+            ) : null}
+          </StickyBar>
+        </section>
+        <div className="h-1.5 lg:hidden" />
+        <section className={cn("flex flex-col lg:gap-3.5", done ? "gap-3" : "gap-2.5", card)}>
+          <h2 className={sectionTitle}>Produk</h2>
+          {order.items.map((item, i) => (
+            <div
+              key={item.id}
+              className={cn("flex flex-col gap-2.5", done && i > 0 && "border-t border-ink-200 pt-3 lg:pt-3.5")}
+            >
+              <div className="flex items-center gap-2.5 lg:gap-3">
+                <ProductThumb src={item.image} alt="" className="size-14 lg:size-16 lg:rounded-md" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <p className="line-clamp-2 text-[13px] font-medium text-ink-900 lg:text-sm lg:leading-[1.35]">
+                    {item.productName}
+                  </p>
+                  <p className="text-xs text-ink-500 lg:hidden">
+                    {formatRupiah(item.unitPrice)} · x{item.quantity}
+                  </p>
+                  <p className="hidden text-xs leading-[1.35] text-ink-500 lg:block">
+                    {item.condition ? `${item.condition === "baru" ? "Baru" : "Bekas"} · ` : ""}x{item.quantity}
+                  </p>
+                </div>
+                <p className="text-sm font-bold text-ink-900 lg:text-[15px]">
+                  {formatRupiah(item.unitPrice * item.quantity)}
                 </p>
               </div>
-              <p className="text-sm font-bold text-ink-900">{formatRupiah(item.unitPrice * item.quantity)}</p>
+              {done ? (
+                <OrderItemReview
+                  code={order.code}
+                  item={item}
+                  onReview={isDesktop ? () => setReviewItemId(item.id) : undefined}
+                />
+              ) : null}
             </div>
-            {done ? <OrderItemReview code={order.code} item={item} /> : null}
-          </div>
-        ))}
-      </section>
-      <div className="h-1.5" />
-      <section className="flex flex-col gap-2.5 bg-white p-3">
-        <h2 className="text-[15px] font-bold text-ink-900">Pembayaran</h2>
-        <Row label="Metode">{order.paymentMethod === "transfer" ? "Transfer bank" : "Tunai"}</Row>
-        <Row label="Pengambilan">{order.fulfillment === "ambil" ? "Ambil di toko" : "Dikirim"}</Row>
-        {order.fulfillment === "kirim" && order.address ? (
-          <Row label="Alamat">
-            <span className="block max-w-[200px] text-right">{order.address}</span>
+          ))}
+        </section>
+        <div className="h-1.5 lg:hidden" />
+        <section className={cn("flex flex-col gap-2.5 lg:gap-3", card)}>
+          <h2 className={sectionTitle}>Pembayaran</h2>
+          <Row label="Metode">{order.paymentMethod === "transfer" ? "Transfer bank" : "Tunai"}</Row>
+          <Row label="Pengambilan">{order.fulfillment === "ambil" ? "Ambil di toko" : "Dikirim"}</Row>
+          {order.fulfillment === "kirim" && order.address ? (
+            <Row label="Alamat">
+              <span className="block max-w-[200px] text-right lg:max-w-[420px]">{order.address}</span>
+            </Row>
+          ) : null}
+          <Row label="Total">
+            <span className="text-base font-bold text-brand-700 lg:text-xl lg:leading-[1.35]">
+              {formatRupiah(order.total)}
+            </span>
           </Row>
-        ) : null}
-        <Row label="Total">
-          <span className="text-base font-bold text-brand-700">{formatRupiah(order.total)}</span>
-        </Row>
-        {order.paymentMethod === "transfer" ? (
-          <Row label="Bukti transfer">
-            {proof ? (
-              <button
-                type="button"
-                aria-label="Lihat bukti transfer"
-                onClick={() => setProofOpen(true)}
-                className="size-11 overflow-hidden rounded-lg bg-toast"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={proof} alt="" className="size-full object-cover" />
-              </button>
-            ) : (
-              <span className="text-ink-500">Belum ada</span>
-            )}
-          </Row>
-        ) : null}
-      </section>
+          {order.paymentMethod === "transfer" ? (
+            <Row label="Bukti transfer">
+              {proof ? (
+                <button
+                  type="button"
+                  aria-label="Lihat bukti transfer"
+                  onClick={() => setProofOpen(true)}
+                  className="size-11 overflow-hidden rounded-lg bg-toast lg:block lg:size-14 lg:rounded-md"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={proof} alt="" className="size-full object-cover" />
+                </button>
+              ) : (
+                <span className="text-ink-500">Belum ada</span>
+              )}
+            </Row>
+          ) : null}
+        </section>
+      </div>
 
-      <StickyBar>
-        {whatsApp && (rejected || canUploadProof(order)) ? (
-          <a
-            href={whatsApp}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Chat toko lewat WhatsApp"
-            className="flex size-[50px] shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-brand-600 bg-white text-brand-700"
-          >
-            <MessageCircleIcon className="size-[22px]" strokeWidth={1.8} />
-          </a>
-        ) : null}
-        {rejected || canUploadProof(order) ? (
-          <MLink href={`/pesanan/${order.code}/bayar`} size="lg" block>
-            <UploadIcon className="size-[18px]" />
-            {rejected ? "Unggah ulang bukti" : "Bayar sekarang"}
-          </MLink>
-        ) : (
-          <a
-            href={contact}
-            {...external}
-            className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand-600 bg-white text-[15px] font-bold text-brand-700"
-          >
-            {whatsApp ? <MessageCircleIcon className="size-[18px]" /> : <PhoneIcon className="size-[18px]" />}
-            {whatsApp ? "Chat toko via WhatsApp" : "Hubungi toko"}
-          </a>
-        )}
-        {canCancel(order) && !rejected ? (
-          <MButton variant="dangerOutline" size="lg" className="flex-1" onClick={() => setCancelOpen(true)}>
-            Batalkan pesanan
-          </MButton>
-        ) : null}
-      </StickyBar>
+      <CancelOrderSheet code={cancelOpen ? order.code : null} onClose={() => setCancelOpen(false)} />
 
-      <SheetRoot open={cancelOpen} onOpenChange={setCancelOpen}>
-        <BottomSheet title="Batalkan pesanan">
-          <div className="flex flex-col gap-3 px-4 pt-2 pb-5">
-            <p className="text-[17px] font-bold text-ink-900">Batalkan pesanan?</p>
-            <p className="text-sm text-ink-500">
-              Pesanan {order.code} akan dibatalkan dan tidak bisa dipulihkan.
-            </p>
-            <div className="flex gap-2.5">
-              <MButton variant="outline" className="flex-1" onClick={() => setCancelOpen(false)}>
-                Kembali
-              </MButton>
-              <MButton
-                variant="danger"
-                className="flex-1"
-                loading={cancel.isPending}
-                onClick={() =>
-                  cancel.mutate(
-                    { code: order.code },
-                    {
-                      onSuccess: () => {
-                        toast.success("Pesanan dibatalkan");
-                        setCancelOpen(false);
-                      },
-                      onError: (e) => toast.error(e.message),
-                    },
-                  )
-                }
-              >
-                Batalkan pesanan
-              </MButton>
-            </div>
-          </div>
-        </BottomSheet>
-      </SheetRoot>
+      {isDesktop && reviewItemId ? (
+        <ReviewForm code={order.code} itemId={reviewItemId} onClose={() => setReviewItemId(null)} />
+      ) : null}
 
       <SheetRoot open={proofOpen} onOpenChange={setProofOpen}>
-        <BottomSheet title="Bukti transfer">
-          <div className="flex h-12 items-center gap-1 pr-2 pl-4">
-            <p className="flex-1 text-[17px] font-bold text-ink-900">Bukti transfer</p>
+        <BottomSheet title="Bukti transfer" className="lg:max-w-[720px] lg:rounded-xl lg:p-6">
+          <div className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4 lg:mb-3 lg:h-11 lg:p-0">
+            <p className="flex-1 text-[17px] font-bold text-ink-900 lg:text-xl">Bukti transfer</p>
             <SheetClose aria-label="Tutup" className="flex size-10 items-center justify-center rounded-full text-ink-500">
               <XIcon className="size-6" strokeWidth={1.8} />
             </SheetClose>
           </div>
-          <div className="overflow-auto px-4 pb-5">
+          <div className="overflow-auto px-4 pb-5 lg:p-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {proof ? <img src={proof} alt="Bukti transfer" className="w-full rounded-xl" /> : null}
           </div>

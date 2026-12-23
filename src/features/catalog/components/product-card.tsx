@@ -36,7 +36,7 @@ export function ProductBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md px-2 py-[3px] text-[11px] leading-[1.2] font-bold whitespace-nowrap",
+        "inline-flex items-center rounded-md px-2 py-[3px] text-[11px] leading-[1.2] font-bold whitespace-nowrap lg:rounded-sm",
         badge.className,
         className,
       )}
@@ -97,12 +97,20 @@ export function ProductCard({
         className,
       )}
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-ink-100">
+      <div
+        className={cn(
+          "relative aspect-square w-full overflow-hidden bg-ink-100 lg:bg-gradient-to-br",
+          used ? "lg:from-[#F4E9D3] lg:to-[#E9D3A6]" : "lg:from-[#DCEBF8] lg:to-brand-200",
+        )}
+      >
         <ProductImage
           src={product.image}
           alt=""
           loading={priority ? "eager" : "lazy"}
-          className="size-full object-cover"
+          className={cn(
+            "size-full object-cover lg:bg-transparent",
+            used ? "lg:text-warning" : "lg:text-brand-600",
+          )}
         />
         {soldOut ? (
           <span className="absolute inset-0 flex items-center justify-center bg-white/60">
@@ -118,7 +126,7 @@ export function ProductCard({
         />
       </div>
       <div className="flex flex-col gap-1 p-2.5">
-        <h3 className="line-clamp-2 min-h-[2.6em] text-[13px] leading-[1.35] font-normal text-ink-900">
+        <h3 className="line-clamp-2 min-h-[2.6em] text-[13px] lg:min-h-[35px] leading-[1.35] font-normal text-ink-900">
           <Link
             href={`/produk/${product.slug}`}
             className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
@@ -126,12 +134,21 @@ export function ProductCard({
             {product.name}
           </Link>
         </h3>
-        <p className={cn("text-base leading-[1.35] font-bold", soldOut ? "text-ink-500" : "text-brand-700")}>
+        <p className={cn("text-base leading-[1.35] font-bold", soldOut ? "text-ink-500 lg:text-brand-700" : "text-brand-700")}>
           {formatRupiah(product.price)}
         </p>
-        {soldOut ? null : (
+        {soldOut ? (
+          <p className="hidden text-xs leading-[1.35] font-medium text-ink-500 lg:block">Tidak tersedia</p>
+        ) : (
           <p className={cn("text-xs leading-[1.35] font-medium", used ? "text-warning" : "text-ink-500")}>
-            {used ? `Sisa ${product.available} unit` : `Tersedia ${product.available}`}
+            {used ? (
+              `Sisa ${product.available} unit`
+            ) : (
+              <>
+                <span className="lg:hidden">Tersedia</span>
+                <span className="hidden lg:inline">Stok</span> {product.available}
+              </>
+            )}
           </p>
         )}
       </div>

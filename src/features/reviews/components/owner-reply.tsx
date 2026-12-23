@@ -1,9 +1,18 @@
 import { ReplyIcon } from "lucide-react";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-export function OwnerReply({ reply, repliedAt }: { reply: string; repliedAt: Date | null }) {
+export function OwnerReply({
+  reply,
+  repliedAt,
+  className,
+}: {
+  reply: string;
+  repliedAt: Date | null;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg bg-ink-50 px-3 py-2.5">
+    <div className={cn("flex flex-col gap-1 rounded-lg bg-ink-50 px-3 py-2.5", className)}>
       <div className="flex items-center gap-1.5">
         <ReplyIcon className="size-3.5 text-brand-700" strokeWidth={2} />
         <p className="text-xs font-bold text-brand-700">Balasan Cadas Jaya Teknik</p>

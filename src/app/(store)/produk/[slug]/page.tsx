@@ -2,7 +2,8 @@ import { TRPCError } from "@trpc/server";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { ProductDetailView, relatedProductsInput } from "@/features/catalog";
+import { ProductDetailView } from "@/features/catalog";
+import { productDetailRelatedInput } from "@/features/catalog/components/product-detail-related";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 
 async function loadProduct(slug: string) {
@@ -35,7 +36,7 @@ export default async function ProductPage(props: PageProps<"/produk/[slug]">) {
   if (!product) notFound();
 
   const queryClient = getQueryClient();
-  void queryClient.prefetchQuery(trpc.catalog.products.queryOptions(relatedProductsInput(product.categorySlug)));
+  void queryClient.prefetchQuery(trpc.catalog.products.queryOptions(productDetailRelatedInput(product.categorySlug)));
 
   return (
     <HydrateClient>

@@ -22,6 +22,13 @@ function countOf(filter: ReviewFilter) {
   return where ? sql<number>`count(*) filter (where ${where})`.mapWith(Number) : count();
 }
 
+const FILTER_COUNTS = {
+  semua: countOf("semua"),
+  tampil: countOf("tampil"),
+  tersembunyi: countOf("tersembunyi"),
+  belum_dibalas: countOf("belum_dibalas"),
+};
+
 const idInput = z.object({ id: z.uuid() });
 
 function notFound(): never {
@@ -34,6 +41,7 @@ export const adminReviewsRouter = createTRPCRouter({
       z.object({
         filter: z.enum(REVIEW_FILTERS).default("semua"),
         productId: z.uuid().optional(),
+        rating: z.number().int().min(1).max(5).optional(),
         q: z.string().trim().max(100).optional(),
         sort: z.enum(["terbaru", "terlama"]).default("terbaru"),
         page: z.number().int().min(1).default(1),
@@ -43,6 +51,7 @@ export const adminReviewsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const scope = and(
         input.productId ? eq(reviews.productId, input.productId) : undefined,
+        input.rating ? eq(reviews.rating, input.rating) : undefined,
         input.q
           ? or(
               ilike(reviews.comment, likePattern(input.q)),
@@ -77,12 +86,7 @@ export const adminReviewsRouter = createTRPCRouter({
           .limit(input.pageSize)
           .offset((input.page - 1) * input.pageSize),
         ctx.db
-          .select({
-            semua: countOf("semua"),
-            tampil: countOf("tampil"),
-            tersembunyi: countOf("tersembunyi"),
-            belum_dibalas: countOf("belum_dibalas"),
-          })
+          .select(FILTER_COUNTS)
           .from(reviews)
           .innerJoin(users, eq(users.id, reviews.userId))
           .innerJoin(products, eq(products.id, reviews.productId))
@@ -109,6 +113,15 @@ export const adminReviewsRouter = createTRPCRouter({
         pageCount: pageCount(counts[input.filter], input.pageSize),
       };
     }),
+
+  /** Ringkasan seluruh toko, tidak ikut berubah saat daftar difilter. */
+  stats: adminProcedure.query(async ({ ctx }) => {
+    const [[counts], { ratingAvg }] = await Promise.all([
+      ctx.db.select(FILTER_COUNTS).from(reviews),
+      visibleRatingSummary(ctx.db),
+    ]);
+    return { ...counts, ratingAvg };
+  }),
 
   unrepliedCount: adminProcedure.query(async ({ ctx }) => {
     const [row] = await ctx.db

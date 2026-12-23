@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, desc, eq, ilike, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   CONDITIONS,
@@ -196,6 +196,15 @@ export const adminProductsRouter = createTRPCRouter({
         .update(products)
         .set({ isActive: input.isActive })
         .where(eq(products.id, input.id));
+    }),
+
+  setActiveMany: adminProcedure
+    .input(z.object({ ids: z.array(z.uuid()).min(1).max(100), isActive: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .update(products)
+        .set({ isActive: input.isActive })
+        .where(inArray(products.id, input.ids));
     }),
 
   delete: adminProcedure

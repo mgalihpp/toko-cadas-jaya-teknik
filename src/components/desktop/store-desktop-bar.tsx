@@ -12,7 +12,7 @@ import {
   UserIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CartButton } from "@/components/mobile/header-buttons";
 import {
   DropdownMenu,
@@ -31,6 +31,9 @@ const NAV = [
 
 function DesktopSearch() {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const current = pathname === "/produk" ? (params.get("q") ?? "") : "";
   return (
     <form
       role="search"
@@ -46,6 +49,8 @@ function DesktopSearch() {
       <input
         type="search"
         name="q"
+        key={current}
+        defaultValue={current}
         aria-label="Cari produk"
         placeholder="Cari bor, gerinda, kompresor, trafo las"
         className="min-w-0 flex-1 bg-transparent text-[15px] text-ink-900 outline-none placeholder:text-ink-500 [&::-webkit-search-cancel-button]:hidden"
@@ -151,8 +156,7 @@ export function StoreDesktopBar() {
       <div className="mx-auto flex w-full max-w-[1200px] items-center gap-3.5 px-6 xl:px-0">
         <Link href="/" aria-label="Cadas Jaya Teknik, ke beranda" className="flex w-[230px] shrink-0 items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" className="size-[64px]" />
-          <span className="text-base leading-tight font-bold text-white">Cadas Jaya Teknik</span>
+          <img src="/logo.svg" alt="" className="size-[76px]" />
         </Link>
         <DesktopSearch />
         <nav aria-label="Navigasi utama" className="mx-2 flex shrink-0 items-center gap-[22px]">

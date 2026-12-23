@@ -29,7 +29,7 @@ test("pelanggan baru bisa daftar, beli produk, dan checkout sampai pesanan berha
   await page.getByRole("button", { name: "Beli sekarang" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Beli sekarang" }).click();
   await expect(page).toHaveURL(/\/keranjang/);
-  await page.getByRole("link", { name: /^Checkout/ }).or(page.getByRole("button", { name: /^Checkout/ })).first().click();
+  await page.getByRole("button", { name: /^Buat pesanan \(/ }).click();
   await expect(page).toHaveURL(/\/checkout/);
 
   // 4. Isi data pengambilan dan buat pesanan

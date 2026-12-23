@@ -8,11 +8,14 @@ import { TopBar } from "@/components/mobile/top-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPanel, useCart, useIsCustomer } from "@/features/cart";
 import { CheckoutForm } from "./checkout-form";
+import { CheckoutStepper } from "./checkout-stepper";
 
 export function CheckoutPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar title="Buat pesanan" backHref="/keranjang" cart={false} />
+      <TopBar title="Buat pesanan" backHref="/keranjang" cart={false} className="lg:hidden" />
+      <h1 className="sr-only hidden lg:block">Buat pesanan</h1>
+      <CheckoutStepper current="Checkout" links={{ Keranjang: "/keranjang" }} />
       <CheckoutContent />
     </div>
   );
@@ -96,11 +99,17 @@ function CheckoutContent() {
 
 function CheckoutSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-1.5">
+    <div
+      role="status"
+      className="flex flex-col gap-1.5 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-6 xl:grid-cols-[minmax(0,1fr)_422px]"
+    >
       <span className="sr-only">Memuat halaman pesanan</span>
-      {[96, 150, 130, 100].map((h, i) => (
-        <Skeleton key={i} className="w-full rounded-none" style={{ height: h }} />
-      ))}
+      <div className="flex flex-col gap-1.5 lg:gap-[18px]">
+        {[96, 150, 130].map((h, i) => (
+          <Skeleton key={i} className="w-full rounded-none lg:min-h-[150px] lg:rounded-[12px]" style={{ height: h }} />
+        ))}
+      </div>
+      <Skeleton className="h-[100px] w-full rounded-none lg:h-[420px] lg:rounded-[12px]" />
     </div>
   );
 }

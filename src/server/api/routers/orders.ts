@@ -60,7 +60,7 @@ async function getOwnOrder(
 
 async function withItemDetails<T extends { id: string; productId: string }>(db: Db, items: T[]) {
   const productIds = [...new Set(items.map((i) => i.productId))];
-  const [images, slugs, reviewByItem] = await Promise.all([
+  const [images, productRows, reviewByItem] = await Promise.all([
     productIds.length === 0
       ? []
       : db
@@ -71,7 +71,7 @@ async function withItemDetails<T extends { id: string; productId: string }>(db: 
     productIds.length === 0
       ? []
       : db
-          .select({ id: products.id, slug: products.slug })
+          .select({ id: products.id, slug: products.slug, condition: products.condition })
           .from(products)
           .where(inArray(products.id, productIds)),
     reviewsByOrderItem(
@@ -81,11 +81,12 @@ async function withItemDetails<T extends { id: string; productId: string }>(db: 
   ]);
   const firstImage = new Map<string, string>();
   for (const img of images) if (!firstImage.has(img.productId)) firstImage.set(img.productId, img.url);
-  const slugById = new Map(slugs.map((p) => [p.id, p.slug]));
+  const productById = new Map(productRows.map((p) => [p.id, p]));
   return items.map((i) => ({
     ...i,
     image: firstImage.get(i.productId) ?? null,
-    slug: slugById.get(i.productId) ?? null,
+    slug: productById.get(i.productId)?.slug ?? null,
+    condition: productById.get(i.productId)?.condition ?? null,
     review: reviewByItem.get(i.id) ?? null,
   }));
 }

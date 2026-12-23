@@ -9,7 +9,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, forgotPasswordSchema, type FieldErrors, type ForgotPasswordInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { AuthBanner } from "./auth-shell";
+import { AuthBanner, AuthDesktopTitle } from "./auth-shell";
 
 export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: string }) {
   const [values, setValues] = useState<ForgotPasswordInput>({ email: initialEmail });
@@ -43,12 +43,13 @@ export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: strin
 
   if (sentTo) {
     return (
-      <div className="flex flex-col gap-3.5 px-4 py-5">
+      <div className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
+        <AuthDesktopTitle>Lupa kata sandi</AuthDesktopTitle>
         <AuthBanner tone="info" icon={MailCheckIcon} title="Cek email kamu">
           Kalau {sentTo} terdaftar, kami sudah mengirim tautan untuk mengatur ulang kata sandi. Tautan
           berlaku 1 jam. Periksa juga folder spam.
         </AuthBanner>
-        <MLink href="/masuk" size="lg" block>
+        <MLink href="/masuk" size="lg" block className="lg:h-[52px]">
           Kembali ke halaman masuk
         </MLink>
         <button
@@ -63,9 +64,9 @@ export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: strin
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
       <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-bold text-ink-900">Lupa kata sandi</h1>
+        <h1 className="text-lg font-bold text-ink-900 lg:text-[30px] lg:leading-[1.35]">Lupa kata sandi</h1>
         <p className="text-sm text-ink-500">
           Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.
         </p>
@@ -91,7 +92,7 @@ export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: strin
         error={errors.email}
         disabled={pending}
       />
-      <MButton type="submit" size="lg" block loading={pending}>
+      <MButton type="submit" size="lg" block loading={pending} className="lg:h-[52px]">
         {pending ? "Mengirim…" : "Kirim tautan"}
       </MButton>
       <Link

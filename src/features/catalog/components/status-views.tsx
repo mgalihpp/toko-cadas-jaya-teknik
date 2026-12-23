@@ -1,7 +1,8 @@
 import { PackageXIcon } from "lucide-react";
 import { MLink } from "@/components/mobile/m-button";
 import { TopBar } from "@/components/mobile/top-bar";
-import { EmptyState, ErrorState } from "@/components/shared";
+import { EmptyState } from "@/components/shared";
+import { LoadError } from "./load-error";
 
 export function ProductNotFound() {
   return (
@@ -19,16 +20,14 @@ export function ProductNotFound() {
 
 export function CatalogLoadError({ onRetry }: { onRetry: () => void }) {
   return (
-    <>
-      <TopBar title="Katalog produk" backHref="/" cart={false} />
-      <ErrorState
-        onRetry={onRetry}
-        secondary={
-          <MLink href="/" variant="secondary" className="h-[46px] px-6">
-            Lihat produk tersimpan
-          </MLink>
-        }
-      />
-    </>
+    <LoadError
+      title="Katalog produk"
+      onRetry={onRetry}
+      secondary={
+        <MLink href="/" variant="secondary" className="h-[46px] px-6">
+          Lihat produk tersimpan
+        </MLink>
+      }
+    />
   );
 }

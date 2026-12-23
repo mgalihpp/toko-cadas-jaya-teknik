@@ -37,7 +37,7 @@ export const adminFinanceRouter = createTRPCRouter({
         input.from ? gte(payments.createdAt, input.from) : undefined,
         input.to ? lte(payments.createdAt, input.to) : undefined
       );
-      const [items, [{ total }]] = await Promise.all([
+      const [items, [summary]] = await Promise.all([
         ctx.db
           .select({
             id: payments.id,
@@ -56,16 +56,25 @@ export const adminFinanceRouter = createTRPCRouter({
           .innerJoin(orders, eq(orders.id, payments.orderId))
           .leftJoin(confirmer, eq(confirmer.id, payments.confirmedBy))
           .where(where)
-          .orderBy(desc(payments.createdAt))
+          .orderBy(desc(payments.createdAt), desc(payments.id))
           .limit(input.pageSize)
           .offset((input.page - 1) * input.pageSize),
-        ctx.db.select({ total: count() }).from(payments).where(where),
+        ctx.db
+          .select({
+            total: count(),
+            transfer: sql<number>`count(*) filter (where ${payments.method} = 'transfer')::int`,
+            received: sql<number>`coalesce(sum(${payments.amount}) filter (where ${payments.status} = 'diterima'), 0)::float8`,
+            average: sql<number>`coalesce(round(avg(${payments.amount})), 0)::float8`,
+          })
+          .from(payments)
+          .where(where),
       ]);
       return {
         items,
-        total,
+        total: summary.total,
+        summary: { ...summary, cash: summary.total - summary.transfer },
         page: input.page,
-        pageCount: pageCount(total, input.pageSize),
+        pageCount: pageCount(summary.total, input.pageSize),
       };
     }),
 
@@ -82,7 +91,7 @@ export const adminFinanceRouter = createTRPCRouter({
       const rows = await ctx.db
         .select({
           period,
-          total: sql<number>`coalesce(sum(${payments.amount}), 0)::int`,
+          total: sql<number>`coalesce(sum(${payments.amount}), 0)::float8`,
           transactions: sql<number>`count(distinct ${payments.orderId})::int`,
         })
         .from(payments)
@@ -102,9 +111,9 @@ export const adminFinanceRouter = createTRPCRouter({
       gte(payments.confirmedAt, input.from),
       lt(payments.confirmedAt, input.to)
     );
-    const revenue = sql<number>`coalesce(sum(${orderItems.unitPrice} * ${orderItems.quantity}), 0)::int`;
+    const revenue = sql<number>`coalesce(sum(${orderItems.unitPrice} * ${orderItems.quantity}), 0)::float8`;
     const units = sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`;
-    const [byCategory, byProduct] = await Promise.all([
+    const [byCategory, byProduct, [sold]] = await Promise.all([
       ctx.db
         .select({ id: categories.id, name: categories.name, revenue, units })
         .from(orderItems)
@@ -123,8 +132,13 @@ export const adminFinanceRouter = createTRPCRouter({
         .groupBy(orderItems.productId)
         .orderBy(desc(units), desc(revenue))
         .limit(10),
+      ctx.db
+        .select({ units, products: sql<number>`count(distinct ${orderItems.productId})::int` })
+        .from(orderItems)
+        .innerJoin(payments, eq(payments.orderId, orderItems.orderId))
+        .where(paid),
     ]);
-    return { byCategory, byProduct };
+    return { byCategory, byProduct, sold };
   }),
 
   dashboard: adminProcedure.query(async ({ ctx }) => {
@@ -145,8 +159,7 @@ export const adminFinanceRouter = createTRPCRouter({
         })
         .from(products)
         .where(and(eq(products.isActive, true), lte(available, 2)))
-        .orderBy(asc(available), asc(products.name))
-        .limit(10),
+        .orderBy(asc(available), asc(products.name)),
       ctx.db
         .select({
           code: orders.code,
@@ -176,7 +189,8 @@ export const adminFinanceRouter = createTRPCRouter({
           and(eq(payments.status, "diterima"), sql`${jakartaDate(payments.confirmedAt)} = ${today}`)
         ),
     ]);
-    const lowIds = lowStock.map((p) => p.id);
+    // Jumlahnya dipakai di kartu dan menu, tapi foto hanya perlu untuk baris yang ditampilkan.
+    const lowIds = lowStock.slice(0, 10).map((p) => p.id);
     const lowImages = lowIds.length
       ? await ctx.db
           .select()

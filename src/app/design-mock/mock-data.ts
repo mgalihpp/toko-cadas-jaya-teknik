@@ -28,6 +28,7 @@ const stock: StockItem[] = products.map((p, i) => ({
   name: p.name,
   condition: p.condition,
   isActive: p.isActive,
+  categoryName: p.categoryName,
   stockPhysical: p.stockPhysical,
   stockLocked: p.stockLocked,
   available: p.available,
@@ -101,7 +102,7 @@ const customerOrders: O["orders"]["list"] = orders.slice(0, 4).map((o, i) => ({
   updatedAt: o.createdAt,
   needsReview: i === 3,
   items: [
-    { id: `oi${i}`, productId: products[i % products.length].id, quantity: o.itemCount, orderId: o.id, productName: o.firstItem ?? "Produk", unitPrice: Math.round(o.total / Math.max(o.itemCount, 1)), image: null, slug: products[i % products.length].slug, review: null },
+    { id: `oi${i}`, productId: products[i % products.length].id, quantity: o.itemCount, orderId: o.id, productName: o.firstItem ?? "Produk", unitPrice: Math.round(o.total / Math.max(o.itemCount, 1)), image: null, slug: products[i % products.length].slug, condition: products[i % products.length].condition, review: null },
   ],
 }));
 
@@ -149,10 +150,15 @@ export function mockResolve(path: string, input: unknown): unknown {
       return { items, total: items.length, page: 1, pageCount: 1 } satisfies O["admin"]["stock"]["list"];
     }
     case "admin.stock.recentLogs":
-      return [
-        { id: "l1", productName: "Bor tangan 13mm", change: -1, reason: "terjual", note: null, actorName: null, createdAt: ago(40) },
-        { id: "l2", productName: "Gerinda tangan 4 inci", change: 10, reason: "penyesuaian", note: "Stok masuk dari supplier", actorName: "Admin", createdAt: ago(600) },
-      ] satisfies O["admin"]["stock"]["recentLogs"];
+      return {
+        total: 2,
+        page: 1,
+        pageCount: 1,
+        items: [
+          { id: "l1", productName: "Bor tangan 13mm", change: -1, reason: "terjual", note: null, actorName: null, createdAt: ago(40) },
+          { id: "l2", productName: "Gerinda tangan 4 inci", change: 10, reason: "penyesuaian", note: "Stok masuk dari supplier", actorName: "Admin", createdAt: ago(600) },
+        ],
+      } satisfies O["admin"]["stock"]["recentLogs"];
     case "admin.reviews.unrepliedCount":
       return 2;
     case "admin.finance.breakdown":
@@ -167,6 +173,7 @@ export function mockResolve(path: string, input: unknown): unknown {
           { id: "p4", name: "Obeng set presisi", revenue: 2_040_000, units: 24 },
           { id: "p2", name: "Gerinda tangan 4 inci", revenue: 1_280_000, units: 4 },
         ],
+        sold: { units: 44, products: 3 },
       } satisfies O["admin"]["finance"]["breakdown"];
     case "admin.reviews.list":
       return {

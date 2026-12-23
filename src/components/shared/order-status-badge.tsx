@@ -19,7 +19,7 @@ const STATUS_STYLE: Record<OrderStatus, { className: string; icon: LucideIcon }>
   dibayar: { className: "bg-success-soft text-success", icon: CheckIcon },
   diproses: { className: "bg-brand-100 text-brand-700", icon: PackageIcon },
   selesai: { className: "bg-success-soft text-success", icon: CheckIcon },
-  dibatalkan: { className: "bg-error-soft text-error", icon: XIcon },
+  dibatalkan: { className: "bg-error-soft text-error lg:bg-ink-100 lg:text-ink-500", icon: XIcon },
 };
 
 export function OrderStatusBadge({
@@ -38,7 +38,7 @@ export function OrderStatusBadge({
         className,
       )}
     >
-      <Icon className="size-3" strokeWidth={2.2} aria-hidden />
+      <Icon className="size-3 lg:hidden" strokeWidth={2.2} aria-hidden />
       {ORDER_STATUS_LABEL[status]}
     </span>
   );

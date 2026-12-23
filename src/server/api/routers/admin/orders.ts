@@ -78,7 +78,7 @@ export const adminOrdersRouter = createTRPCRouter({
     const order = await ctx.db.query.orders.findFirst({
       where: eq(orders.code, input.code),
       with: {
-        items: true,
+        items: { with: { product: { columns: { condition: true, stockPhysical: true } } } },
         payments: { orderBy: [desc(payments.createdAt)] },
         statusLogs: { orderBy: [asc(orderStatusLogs.createdAt)] },
         user: { columns: { id: true, name: true, email: true, phone: true } },

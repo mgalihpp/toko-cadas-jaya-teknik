@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
+  BellIcon,
   CheckIcon,
   ChevronRightIcon,
   ClockIcon,
@@ -16,13 +17,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CartButton } from "@/components/mobile/header-buttons";
 import { MLink } from "@/components/mobile/m-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useIsCustomer } from "@/features/cart";
-import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
+import { useLogout } from "../hooks/use-logout";
+import { AccountLayout, accountCardClass } from "./account-layout";
 
 const STATUS_LINKS: {
   tab: string;
@@ -66,24 +68,39 @@ function MenuRow({
   );
 }
 
+function DesktopRow({
+  href,
+  icon: Icon,
+  label,
+  note,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  note: string;
+}) {
+  return (
+    <Link href={href} className="group flex items-center gap-3.5 border-b border-ink-200 py-3.5 last:border-0">
+      <Icon className="size-[22px] text-brand-700" strokeWidth={1.8} aria-hidden />
+      <span className="flex flex-1 flex-col gap-0.5 leading-[1.35]">
+        <span className="text-sm font-medium text-ink-900 group-hover:text-brand-600">{label}</span>
+        <span className="text-xs text-ink-500">{note}</span>
+      </span>
+      <ChevronRightIcon className="size-[18px] text-ink-500" strokeWidth={2} aria-hidden />
+    </Link>
+  );
+}
+
 export function AccountPage() {
   const trpc = useTRPC();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { session, isCustomer } = useIsCustomer();
+  const logout = useLogout();
+  const { session, isPending: sessionPending, isCustomer } = useIsCustomer();
   const { data: orders } = useQuery(trpc.orders.list.queryOptions(undefined, { enabled: isCustomer }));
   const count = (statuses: string[]) => orders?.filter((o) => statuses.includes(o.status)).length ?? 0;
 
-  async function logout() {
-    await signOut();
-    queryClient.clear();
-    router.push("/");
-    router.refresh();
-  }
-
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex flex-col gap-3.5 bg-gradient-to-b from-brand-700 to-brand-500 px-4 pt-[18px] pb-14">
+    <AccountLayout title="Profil" active="profil">
+      <div className="flex flex-col gap-3.5 bg-gradient-to-b from-brand-700 to-brand-500 px-4 pt-[18px] pb-14 lg:hidden">
         <div className="flex items-center justify-end gap-1">
           <CartButton tone="light" />
         </div>
@@ -105,21 +122,49 @@ export function AccountPage() {
         </div>
       </div>
 
-      <div className="relative z-10 mx-3 -mt-11 rounded-[14px] bg-white px-3 py-3.5 shadow-[0_8px_24px_rgba(10,40,70,.16)]">
+      <section className={cn("mb-3.5 hidden flex-col gap-3 lg:flex", accountCardClass)}>
+        <h2 className="text-[17px] leading-[1.35] font-bold text-ink-900">Data akun</h2>
+        {session ? (
+          <dl className="flex flex-col gap-3 text-sm leading-[1.35]">
+            <div className="flex items-center gap-2">
+              <dt className="flex-1 text-ink-500">Nama</dt>
+              <dd className="font-medium text-ink-900">{session.user.name}</dd>
+            </div>
+            <div className="flex items-center gap-2">
+              <dt className="flex-1 text-ink-500">Email</dt>
+              <dd className="font-medium text-ink-900">{session.user.email}</dd>
+            </div>
+          </dl>
+        ) : sessionPending ? (
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-[19px]" />
+            <Skeleton className="h-[19px]" />
+          </div>
+        ) : (
+          <div className="flex items-center gap-4">
+            <p className="flex-1 text-sm text-ink-500">Masuk untuk melihat pesanan dan favoritmu.</p>
+            <MLink href="/masuk?next=/saya" className="h-[42px] px-5 text-sm">
+              Masuk atau daftar
+            </MLink>
+          </div>
+        )}
+      </section>
+
+      <div className="relative z-10 mx-3 -mt-11 rounded-[14px] bg-white px-3 py-3.5 shadow-[0_8px_24px_rgba(10,40,70,.16)] lg:mx-0 lg:mt-0 lg:rounded-[12px] lg:border lg:border-ink-200 lg:p-5 lg:shadow-none">
         <div className="flex items-center gap-2">
-          <p className="flex-1 text-[15px] font-bold text-ink-900">Pesanan saya</p>
-          <Link href="/pesanan" className="text-[13px] font-bold text-brand-600">
+          <h2 className="flex-1 text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]">Pesanan saya</h2>
+          <Link href="/pesanan" className="text-[13px] font-bold text-brand-600 lg:hover:underline">
             Lihat riwayat
           </Link>
         </div>
-        <div className="grid grid-cols-4 gap-1.5 pt-3">
+        <div className="grid grid-cols-4 gap-1.5 pt-3 lg:gap-3.5 lg:pt-3.5">
           {STATUS_LINKS.map(({ tab, label, icon: Icon, statuses }) => {
             const n = count(statuses);
             return (
               <Link
                 key={tab}
                 href={`/pesanan?tab=${tab}`}
-                className="flex flex-col items-center gap-1.5"
+                className="flex flex-col items-center gap-1.5 lg:gap-2.5 lg:rounded-[10px] lg:border lg:border-ink-200 lg:px-2 lg:py-4 lg:hover:border-brand-600"
               >
                 <span className="relative">
                   <Icon className="size-7 text-brand-700" strokeWidth={1.8} />
@@ -129,27 +174,39 @@ export function AccountPage() {
                     </span>
                   ) : null}
                 </span>
-                <span className="text-center text-xs font-medium text-ink-900">{label}</span>
+                <span className="text-center text-xs font-medium text-ink-900 lg:text-sm">{label}</span>
               </Link>
             );
           })}
         </div>
       </div>
 
-      <div className="h-3" />
-      <MenuRow href="/favorit" icon={HeartIcon} label="Favorit saya" />
-      <MenuRow href="/pesanan" icon={ReceiptTextIcon} label="Riwayat pesanan" />
-      <MenuRow href="/kontak" icon={PhoneIcon} label="Kontak dan lokasi toko" />
-      <MenuRow href="/privasi" icon={ShieldCheckIcon} label="Kebijakan privasi" />
-      {session ? (
-        <MenuRow icon={LogOutIcon} label="Keluar" onClick={logout} />
-      ) : (
-        <div className={cn("flex flex-col gap-2.5 p-4")}>
-          <MLink href="/masuk?next=/saya" size="lg" block>
-            Masuk atau daftar
-          </MLink>
-        </div>
-      )}
-    </div>
+      <nav aria-label="Info akun" className={cn("mt-3.5 hidden flex-col lg:flex", accountCardClass, "lg:py-2")}>
+        <DesktopRow href="/notifikasi" icon={BellIcon} label="Notifikasi" note="Kabar pembayaran, pesanan, dan info toko" />
+        <DesktopRow
+          href="/privasi"
+          icon={ShieldCheckIcon}
+          label="Kebijakan privasi"
+          note="Data yang kami simpan dan cara kami memakainya"
+        />
+      </nav>
+
+      <div className="flex flex-col lg:hidden">
+        <div className="h-3" />
+        <MenuRow href="/favorit" icon={HeartIcon} label="Favorit saya" />
+        <MenuRow href="/pesanan" icon={ReceiptTextIcon} label="Riwayat pesanan" />
+        <MenuRow href="/kontak" icon={PhoneIcon} label="Kontak dan lokasi toko" />
+        <MenuRow href="/privasi" icon={ShieldCheckIcon} label="Kebijakan privasi" />
+        {session ? (
+          <MenuRow icon={LogOutIcon} label="Keluar" onClick={logout} />
+        ) : (
+          <div className="flex flex-col gap-2.5 p-4">
+            <MLink href="/masuk?next=/saya" size="lg" block>
+              Masuk atau daftar
+            </MLink>
+          </div>
+        )}
+      </div>
+    </AccountLayout>
   );
 }

@@ -35,9 +35,9 @@ export function PaymentCountdown({
   }, [expired, onExpire]);
 
   return (
-    <div className="flex items-center gap-1.5 rounded-[18px] bg-warning-soft px-3.5 py-[7px]">
-      <ClockIcon className="size-[18px] text-warning" strokeWidth={2} />
-      <p className="text-sm font-bold text-warning" aria-label="Sisa waktu pembayaran">
+    <div className="flex items-center gap-1.5 rounded-[18px] bg-warning-soft px-3.5 py-[7px] lg:gap-2 lg:self-stretch lg:rounded-[10px] lg:py-2.5">
+      <ClockIcon className="size-[18px] text-warning lg:size-5" strokeWidth={2} />
+      <p className="text-sm font-bold text-warning lg:text-[15px] lg:leading-[1.35]" aria-label="Sisa waktu pembayaran">
         Bayar dalam {now === null ? "--:--:--" : remaining(target, now)}
       </p>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import {
   ChevronDownIcon,
@@ -12,16 +12,21 @@ import {
   PencilLineIcon,
   ReplyIcon,
   SearchIcon,
+  StarIcon,
   XIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AdminCell, AdminRow, AdminTable, adminContentClass, panelClass } from "@/components/desktop/admin-ui";
+import { DesktopPagination } from "@/components/desktop/pagination";
+import { DesktopSelect } from "@/components/desktop/select";
 import { AdminHeader, AdminHeaderAction } from "@/components/layout";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { EmptyState, ErrorState, Stars } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSearchParamState } from "@/features/admin-orders";
+import { ActiveSearch, useClampPage, usePagedParams } from "@/features/admin-orders";
 import { Initial, OwnerReply, REVIEW_TEXT_MAX, ReviewPhotoStrip, replyInput } from "@/features/reviews";
 import { formatDateTime, formatRating } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -45,10 +50,25 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: "terlama", label: "Terlama" },
 ];
 
+const RATINGS = ["semua", "5", "4", "3", "2", "1"] as const;
+type RatingFilter = (typeof RATINGS)[number];
+const RATING_OPTIONS = RATINGS.map((value) => ({ value, label: value === "semua" ? "Semua" : `${value} bintang` }));
+
+const COLUMNS = "2.6fr 1.1fr clamp(96px,8.4vw,120px) clamp(136px,calc(44.2vw - 336px),300px)";
+const HEAD = [
+  "Ulasan",
+  "Produk",
+  "Status",
+  <span key="aksi" className="block text-right">
+    Aksi
+  </span>,
+];
+
 const fieldClass =
   "relative flex h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-ink-300 bg-white px-3 text-[13px] text-ink-900";
+const selectClass = "min-w-0 border-ink-300 font-normal";
 const actionClass =
-  "inline-flex h-11 items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] bg-white px-4 text-[13px] font-bold";
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] bg-white px-4 text-[13px] font-bold lg:h-10 lg:disabled:opacity-60";
 
 function readFilter(value: string | null): Filter {
   return TABS.find((t) => t.value === value)?.value ?? "semua";
@@ -56,6 +76,10 @@ function readFilter(value: string | null): Filter {
 
 function readSort(value: string | null): Sort {
   return SORTS.find((s) => s.value === value)?.value ?? "terbaru";
+}
+
+function readRating(value: string | null): RatingFilter {
+  return RATINGS.find((r) => r === value) ?? "semua";
 }
 
 function useReviewActions() {
@@ -87,17 +111,183 @@ function StatusBadge({ status }: { status: Review["status"] }) {
   );
 }
 
-function ReviewCard({
-  review,
-  onReply,
-  onStatus,
-  pending,
-}: {
+type ReviewItemProps = {
   review: Review;
   onReply: () => void;
   onStatus: (status: Review["status"]) => void;
   pending: boolean;
+};
+
+function ModerationNote({ review }: { review: Review }) {
+  if (review.status !== "tersembunyi" || !review.moderatedAt) return null;
+  return (
+    <div className="flex items-start gap-2">
+      <InfoIcon className="mt-0.5 size-4 shrink-0 text-ink-500" strokeWidth={2} />
+      <p className="text-xs leading-normal text-ink-500">
+        Disembunyikan oleh pengelola · {formatDateTime(review.moderatedAt)}
+      </p>
+    </div>
+  );
+}
+
+function ReviewActions({ review, onReply, onStatus, pending, className }: ReviewItemProps & { className: string }) {
+  const hidden = review.status === "tersembunyi";
+  return (
+    <div className={className}>
+      {hidden ? (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => onStatus("tampil")}
+          className={cn(actionClass, "border-brand-600 text-brand-700")}
+        >
+          <EyeIcon className="size-[18px] lg:size-4" strokeWidth={2} />
+          Tampilkan
+        </button>
+      ) : (
+        <>
+          <button type="button" onClick={onReply} className={cn(actionClass, "border-brand-600 text-brand-700")}>
+            {review.ownerReply ? (
+              <PencilLineIcon className="size-[18px] lg:size-4" strokeWidth={2} />
+            ) : (
+              <ReplyIcon className="size-[18px] lg:size-4" strokeWidth={2} />
+            )}
+            {review.ownerReply ? "Ubah balasan" : "Balas"}
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => onStatus("tersembunyi")}
+            className={cn(actionClass, "border-error-border text-error")}
+          >
+            <EyeOffIcon className="size-[18px] lg:size-4" strokeWidth={2} />
+            Sembunyikan
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ReviewRow(props: ReviewItemProps) {
+  const { review } = props;
+  const hidden = review.status === "tersembunyi";
+  return (
+    <AdminRow className={cn("items-start py-[18px]", hidden && "bg-[#F7F9FB]")}>
+      <AdminCell className="flex gap-3">
+        <Initial
+          name={review.authorName}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[15px] font-bold text-brand-700"
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <p className="font-bold break-words">{review.authorName}</p>
+            <Stars value={review.rating} label={`Rating ${review.rating} dari 5`} />
+            <p className="text-xs leading-[1.35] text-ink-500">{formatDateTime(review.createdAt)}</p>
+          </div>
+          {review.comment ? (
+            <p className={cn("leading-normal break-words whitespace-pre-line", hidden && "text-ink-500")}>{review.comment}</p>
+          ) : null}
+          <ReviewPhotoStrip photos={review.photos} thumbClassName="size-[72px]" className="mt-0.5" muted={hidden} />
+          {review.ownerReply && !hidden ? <OwnerReply reply={review.ownerReply} repliedAt={review.repliedAt} /> : null}
+          <ModerationNote review={review} />
+        </div>
+      </AdminCell>
+      <AdminCell className="font-medium break-words">{review.productName}</AdminCell>
+      <AdminCell>
+        <StatusBadge status={review.status} />
+      </AdminCell>
+      <AdminCell>
+        <ReviewActions {...props} className="flex flex-wrap justify-end gap-2" />
+      </AdminCell>
+    </AdminRow>
+  );
+}
+
+/** Jarak antar kolom tabel ulasan 20px, lebih lebar dari tabel admin lain. */
+function ReviewsTable({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="hidden lg:block lg:[&_[role=row]]:gap-5">
+      <AdminTable label="Daftar ulasan" columns={COLUMNS} head={HEAD}>
+        {children}
+      </AdminTable>
+    </div>
+  );
+}
+
+function StatCard({
+  icon: Icon,
+  iconClass,
+  label,
+  value,
+  valueClass,
+  note,
+}: {
+  icon: LucideIcon;
+  iconClass: string;
+  label: string;
+  value: React.ReactNode;
+  valueClass?: string;
+  note: string;
 }) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3.5 rounded-[12px] border border-ink-200 bg-white px-[18px] py-4">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-brand-50">
+        <Icon className={cn("size-[22px]", iconClass)} strokeWidth={2} />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="text-[13px] leading-[1.35] font-medium text-ink-500">{label}</p>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <span className={cn("text-2xl leading-[1.35] font-bold text-ink-900", valueClass)}>{value}</span>
+          <span className="text-xs leading-[1.35] text-ink-500">{note}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReviewStats({ enabled }: { enabled: boolean }) {
+  const trpc = useTRPC();
+  const { data, isError } = useQuery(trpc.admin.reviews.stats.queryOptions(undefined, { enabled }));
+  const show = (value: number | string | undefined) =>
+    value ?? (isError ? "-" : <Skeleton className="inline-block h-6 w-8 align-middle" />);
+  return (
+    <section aria-label="Ringkasan ulasan" className="hidden gap-4 lg:flex">
+      <StatCard
+        icon={StarIcon}
+        iconClass="fill-star text-star"
+        label="Rata-rata rating"
+        value={show(data && (data.ratingAvg === null ? "-" : formatRating(data.ratingAvg)))}
+        note="dari ulasan tampil"
+      />
+      <StatCard
+        icon={EyeIcon}
+        iconClass="text-brand-600"
+        label="Ulasan tampil"
+        value={show(data?.tampil)}
+        note={data ? `dari ${data.semua} ulasan` : ""}
+      />
+      <StatCard
+        icon={ReplyIcon}
+        iconClass="text-brand-600"
+        label="Belum dibalas"
+        value={show(data?.belum_dibalas)}
+        valueClass={data?.belum_dibalas ? "text-warning" : undefined}
+        note="perlu dibalas"
+      />
+      <StatCard
+        icon={EyeOffIcon}
+        iconClass="text-ink-500"
+        label="Tersembunyi"
+        value={show(data?.tersembunyi)}
+        note="oleh pengelola"
+      />
+    </section>
+  );
+}
+
+function ReviewCard(props: ReviewItemProps) {
+  const { review } = props;
   const hidden = review.status === "tersembunyi";
   return (
     <li className="flex flex-col gap-2 border-b border-ink-200 bg-white p-3">
@@ -123,47 +313,8 @@ function ReviewCard({
       ) : null}
       <ReviewPhotoStrip photos={review.photos} thumbClassName="size-14" muted={hidden} />
       {review.ownerReply && !hidden ? <OwnerReply reply={review.ownerReply} repliedAt={review.repliedAt} /> : null}
-      {hidden && review.moderatedAt ? (
-        <div className="flex items-start gap-2">
-          <InfoIcon className="mt-0.5 size-4 shrink-0 text-ink-500" strokeWidth={2} />
-          <p className="text-xs leading-normal text-ink-500">
-            Disembunyikan oleh pengelola · {formatDateTime(review.moderatedAt)}
-          </p>
-        </div>
-      ) : null}
-      <div className="flex gap-2">
-        {hidden ? (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => onStatus("tampil")}
-            className={cn(actionClass, "border-brand-600 text-brand-700")}
-          >
-            <EyeIcon className="size-[18px]" strokeWidth={2} />
-            Tampilkan
-          </button>
-        ) : (
-          <>
-            <button type="button" onClick={onReply} className={cn(actionClass, "border-brand-600 text-brand-700")}>
-              {review.ownerReply ? (
-                <PencilLineIcon className="size-[18px]" strokeWidth={2} />
-              ) : (
-                <ReplyIcon className="size-[18px]" strokeWidth={2} />
-              )}
-              {review.ownerReply ? "Ubah balasan" : "Balas"}
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => onStatus("tersembunyi")}
-              className={cn(actionClass, "border-error-border text-error")}
-            >
-              <EyeOffIcon className="size-[18px]" strokeWidth={2} />
-              Sembunyikan
-            </button>
-          </>
-        )}
-      </div>
+      <ModerationNote review={review} />
+      <ReviewActions {...props} className="flex gap-2" />
     </li>
   );
 }
@@ -176,11 +327,11 @@ function ReplySheet({ review, onClose }: { review: Review | null; onClose: () =>
 
   return (
     <SheetRoot open={review !== null} onOpenChange={(open) => !open && onClose()}>
-      <BottomSheet title="Balas ulasan">
+      <BottomSheet title="Balas ulasan" className="lg:rounded-[16px] lg:max-w-[600px] lg:p-6">
         {review ? (
-          <div className="flex flex-col gap-3.5 px-4 pb-6">
+          <div className="flex flex-col gap-3.5 px-4 pb-6 lg:gap-[18px] lg:overflow-y-auto lg:p-0">
             <div className="flex items-center gap-1">
-              <p className="flex-1 text-[17px] font-bold text-ink-900">Balas ulasan</p>
+              <p className="flex-1 text-[17px] font-bold text-ink-900 lg:text-xl lg:leading-[1.35]">Balas ulasan</p>
               <SheetClose aria-label="Tutup" className="flex size-11 items-center justify-center rounded-full text-ink-500">
                 <XIcon className="size-[22px]" strokeWidth={1.8} />
               </SheetClose>
@@ -222,12 +373,12 @@ function ReplySheet({ review, onClose }: { review: Review | null; onClose: () =>
                 </p>
               </div>
             </div>
-            <div className="flex gap-2.5">
-              <MButton variant="outline" className="h-[52px] flex-1" onClick={onClose}>
+            <div className="flex gap-2.5 lg:justify-end">
+              <MButton variant="outline" className="h-[52px] flex-1 lg:h-12 lg:flex-none lg:text-sm" onClick={onClose}>
                 Batal
               </MButton>
               <MButton
-                className="h-[52px] flex-[1.4]"
+                className="h-[52px] flex-[1.4] lg:h-12 lg:flex-none lg:text-sm"
                 disabled={!parsed?.success}
                 loading={reply.isPending}
                 onClick={() =>
@@ -252,10 +403,12 @@ function ReplySheet({ review, onClose }: { review: Review | null; onClose: () =>
 
 export function ReviewModeration() {
   const trpc = useTRPC();
-  const { searchParams, setParams } = useSearchParamState();
+  const { isDesktop, searchParams, setParams, page, pageSize } = usePagedParams(10);
   const filter = readFilter(searchParams.get("tab"));
   const sort = readSort(searchParams.get("urut"));
   const productId = searchParams.get("produk") ?? undefined;
+  // Pilihan rating hanya ada di desktop, jadi di HP tidak boleh ikut menyaring diam-diam.
+  const rating = isDesktop ? readRating(searchParams.get("rating")) : "semua";
   const q = searchParams.get("q") ?? "";
   const [searching, setSearching] = useState(Boolean(q));
   const [text, setText] = useState(q);
@@ -263,21 +416,51 @@ export function ReviewModeration() {
   const { setStatus } = useReviewActions();
 
   const list = useQuery(
-    trpc.admin.reviews.list.queryOptions({ filter, sort, productId, q: q || undefined, pageSize: 100 })
+    trpc.admin.reviews.list.queryOptions(
+      {
+        filter,
+        sort,
+        productId,
+        rating: rating === "semua" ? undefined : Number(rating),
+        q: q || undefined,
+        page,
+        pageSize,
+      },
+      { placeholderData: keepPreviousData },
+    ),
   );
   const data = list.data;
+  const loading = list.isPending || list.isPlaceholderData;
+  const unfiltered = filter === "semua" && !productId && !q && rating === "semua";
+  useClampPage(page, loading ? undefined : data?.pageCount, (next) => setParams({ page: next }));
+
+  const setFilter = (updates: Parameters<typeof setParams>[0]) => setParams({ ...updates, page: null });
+  const search = (next: string) => {
+    setText(next);
+    setFilter({ q: next || null });
+  };
+  const itemProps = (review: Review): ReviewItemProps => ({
+    review,
+    pending: setStatus.isPending && setStatus.variables?.id === review.id,
+    onReply: () => setReplying(review),
+    onStatus: (status) =>
+      setStatus.mutate(
+        { id: review.id, status },
+        { onSuccess: () => toast.success(status === "tampil" ? "Ulasan ditampilkan" : "Ulasan disembunyikan") },
+      ),
+  });
 
   return (
     <div className="flex flex-1 flex-col">
       <AdminHeader
         title="Ulasan"
+        search={{ placeholder: "Cari ulasan, produk, atau pelanggan", defaultValue: q, onSearch: search }}
         right={
           <AdminHeaderAction
             label={searching ? "Tutup pencarian" : "Cari ulasan"}
             onClick={() => {
               if (searching) {
-                setText("");
-                setParams({ q: null });
+                search("");
               }
               setSearching((s) => !s);
             }}
@@ -289,10 +472,10 @@ export function ReviewModeration() {
       {searching ? (
         <form
           role="search"
-          className="border-b border-ink-200 bg-white px-3 py-2"
+          className="border-b border-ink-200 bg-white px-3 py-2 lg:hidden"
           onSubmit={(e) => {
             e.preventDefault();
-            setParams({ q: text.trim() || null });
+            search(text.trim());
           }}
         >
           <div className="flex h-11 items-center gap-2 rounded-[10px] bg-ink-50 px-3">
@@ -310,131 +493,205 @@ export function ReviewModeration() {
         </form>
       ) : null}
 
-      <div role="tablist" aria-label="Status ulasan" className="cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white">
-        {TABS.map((t) => {
-          const active = t.value === filter;
-          return (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setParams({ tab: t.value === "semua" ? null : t.value })}
-              className={cn(
-                "flex h-[46px] shrink-0 items-center border-b-[3px] px-3.5 text-sm whitespace-nowrap",
-                active ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
-              )}
-            >
-              {t.label}
-              {data ? ` ${data.counts[t.value]}` : ""}
-            </button>
-          );
-        })}
-      </div>
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        <ReviewStats enabled={isDesktop} />
 
-      <div className="flex gap-2 border-b border-ink-200 bg-white px-3 py-2.5">
-        <label className={cn(fieldClass, "min-w-0 flex-1")}>
-          <FilterIcon className="size-4 shrink-0 text-ink-500" strokeWidth={2} />
-          <span className="flex-1 truncate">
-            {data?.productOptions.find((p) => p.id === productId)?.name ?? "Semua produk"}
-          </span>
-          <ChevronDownIcon className="size-4 shrink-0 text-ink-500" strokeWidth={2} />
-          <select
-            aria-label="Filter produk"
+        <div
+          role="tablist"
+          aria-label="Status ulasan"
+          className="cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white lg:shrink-0 lg:gap-[26px] lg:bg-transparent"
+        >
+          {TABS.map((t) => {
+            const active = t.value === filter;
+            return (
+              <button
+                key={t.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter({ tab: t.value === "semua" ? null : t.value })}
+                className={cn(
+                  "flex h-[46px] shrink-0 items-center border-b-[3px] px-3.5 text-sm whitespace-nowrap lg:h-auto lg:px-1 lg:py-3 lg:leading-[1.35]",
+                  active ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
+                )}
+              >
+                <span>
+                  {t.label}
+                  {data ? (
+                    <>
+                      <span className="lg:hidden"> {data.counts[t.value]}</span>
+                      <span className="hidden lg:inline"> ({data.counts[t.value]})</span>
+                    </>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hidden items-center gap-3 lg:flex">
+          <DesktopSelect
+            label="Produk"
+            prefix="Produk"
+            icon={<FilterIcon className="size-4 shrink-0 text-ink-500" strokeWidth={2} />}
             value={productId ?? ""}
-            onChange={(e) => setParams({ produk: e.target.value || null })}
-            className="absolute inset-0 opacity-0"
-          >
-            <option value="">Semua produk</option>
-            {data?.productOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={fieldClass}>
-          {SORTS.find((s) => s.value === sort)?.label}
-          <ChevronDownIcon className="size-4 shrink-0 text-ink-500" strokeWidth={2} />
-          <select
-            aria-label="Urutkan ulasan"
+            options={[
+              { value: "", label: "Semua produk" },
+              ...(data?.productOptions ?? []).map((p) => ({ value: p.id, label: p.name })),
+            ]}
+            onChange={(value) => setFilter({ produk: value || null })}
+            className={cn(selectClass, "w-[220px] xl:w-[280px]")}
+          />
+          <DesktopSelect
+            label="Rating"
+            prefix="Rating"
+            value={rating}
+            options={RATING_OPTIONS}
+            onChange={(value) => setFilter({ rating: value === "semua" ? null : value })}
+            className={selectClass}
+          />
+          <DesktopSelect
+            label="Urutkan"
+            prefix="Urutkan"
             value={sort}
-            onChange={(e) => setParams({ urut: e.target.value === "terbaru" ? null : e.target.value })}
-            className="absolute inset-0 opacity-0"
-          >
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+            options={SORTS}
+            onChange={(value) => setFilter({ urut: value === "terbaru" ? null : value })}
+            className={selectClass}
+          />
+          <p className="ml-auto max-w-[320px] min-w-[120px] text-right text-xs leading-[1.35] text-ink-500">
+            Ulasan tersembunyi tidak tampil di detail produk dan tidak dihitung dalam rata-rata.
+          </p>
+        </div>
 
-      {data ? (
-        <div className="flex items-center gap-2.5 border-b border-info-border bg-info-soft px-3 py-2.5">
-          {data.ratingAvg !== null ? (
-            <>
-              <Stars
-                value={data.ratingAvg}
-                label={`Rata-rata toko ${formatRating(data.ratingAvg)} dari 5`}
-                className="size-3.5"
-              />
-              <p className="flex-1 text-[13px] font-medium text-brand-700">
-                Rata-rata {formatRating(data.ratingAvg)} dari {data.reviewCount} ulasan tampil
-              </p>
-            </>
+        <ActiveSearch q={q} onClear={() => search("")} />
+
+        <div className="flex gap-2 border-b border-ink-200 bg-white px-3 py-2.5 lg:hidden">
+          <label className={cn(fieldClass, "min-w-0 flex-1")}>
+            <FilterIcon className="size-4 shrink-0 text-ink-500" strokeWidth={2} />
+            <span className="flex-1 truncate">
+              {data?.productOptions.find((p) => p.id === productId)?.name ?? "Semua produk"}
+            </span>
+            <ChevronDownIcon className="size-4 shrink-0 text-ink-500" strokeWidth={2} />
+            <select
+              aria-label="Filter produk"
+              value={productId ?? ""}
+              onChange={(e) => setFilter({ produk: e.target.value || null })}
+              className="absolute inset-0 opacity-0"
+            >
+              <option value="">Semua produk</option>
+              {data?.productOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={fieldClass}>
+            {SORTS.find((s) => s.value === sort)?.label}
+            <ChevronDownIcon className="size-4 shrink-0 text-ink-500" strokeWidth={2} />
+            <select
+              aria-label="Urutkan ulasan"
+              value={sort}
+              onChange={(e) => setFilter({ urut: e.target.value === "terbaru" ? null : e.target.value })}
+              className="absolute inset-0 opacity-0"
+            >
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {data ? (
+          <div className="flex items-center gap-2.5 border-b border-info-border bg-info-soft px-3 py-2.5 lg:hidden">
+            {data.ratingAvg !== null ? (
+              <>
+                <Stars
+                  value={data.ratingAvg}
+                  label={`Rata-rata toko ${formatRating(data.ratingAvg)} dari 5`}
+                  className="size-3.5"
+                />
+                <p className="flex-1 text-[13px] font-medium text-brand-700">
+                  Rata-rata {formatRating(data.ratingAvg)} dari {data.reviewCount} ulasan tampil
+                </p>
+              </>
+            ) : (
+              <p className="flex-1 text-[13px] font-medium text-brand-700">Belum ada ulasan tampil</p>
+            )}
+          </div>
+        ) : null}
+
+        <div className="flex flex-1 flex-col lg:flex-none">
+          {loading ? (
+            <div role="status" className="flex flex-col">
+              <span className="sr-only">Memuat ulasan</span>
+              <ReviewsTable>
+                {[0, 1, 2, 3].map((i) => (
+                  <AdminRow key={i} className="items-start py-[18px]">
+                    <AdminCell className="flex gap-3">
+                      <Skeleton className="size-9 shrink-0 rounded-full" />
+                      <div className="flex flex-1 flex-col gap-2">
+                        <Skeleton className="h-4 w-2/3" />
+                        <Skeleton className="h-10 w-full" />
+                      </div>
+                    </AdminCell>
+                    <AdminCell>
+                      <Skeleton className="h-4 w-4/5" />
+                    </AdminCell>
+                    <AdminCell>
+                      <Skeleton className="h-5 w-16" />
+                    </AdminCell>
+                    <AdminCell>
+                      <Skeleton className="ml-auto h-10 w-full max-w-[260px] rounded-[10px]" />
+                    </AdminCell>
+                  </AdminRow>
+                ))}
+              </ReviewsTable>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex flex-col gap-2 border-b border-ink-200 bg-white p-3 lg:hidden">
+                  <Skeleton className="h-3 w-40" />
+                  <Skeleton className="h-7 w-48" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ))}
+            </div>
+          ) : list.isError ? (
+            <ErrorState description={list.error.message} onRetry={() => list.refetch()} className={cn(panelClass, "lg:py-14")} />
+          ) : list.data.items.length === 0 ? (
+            <EmptyState
+              icon={MessageSquareIcon}
+              title={unfiltered ? "Belum ada ulasan" : "Tidak ada ulasan yang cocok"}
+              description={
+                unfiltered
+                  ? "Ulasan pelanggan dari pesanan selesai akan muncul di sini."
+                  : "Coba ubah tab, filter, atau kata kunci."
+              }
+              className={cn(panelClass, "lg:py-14")}
+            />
           ) : (
-            <p className="flex-1 text-[13px] font-medium text-brand-700">Belum ada ulasan tampil</p>
+            <>
+              <ReviewsTable>
+                {list.data.items.map((review) => (
+                  <ReviewRow key={review.id} {...itemProps(review)} />
+                ))}
+              </ReviewsTable>
+              <ul className="lg:hidden">
+                {list.data.items.map((review) => (
+                  <ReviewCard key={review.id} {...itemProps(review)} />
+                ))}
+              </ul>
+            </>
           )}
         </div>
-      ) : null}
-
-      <div className="flex flex-1 flex-col">
-        {list.isPending ? (
-          <div role="status" className="flex flex-col">
-            <span className="sr-only">Memuat ulasan</span>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex flex-col gap-2 border-b border-ink-200 bg-white p-3">
-                <Skeleton className="h-3 w-40" />
-                <Skeleton className="h-7 w-48" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ))}
-          </div>
-        ) : list.isError ? (
-          <ErrorState description={list.error.message} onRetry={() => list.refetch()} />
-        ) : list.data.items.length === 0 ? (
-          <EmptyState
-            icon={MessageSquareIcon}
-            title={filter === "semua" && !productId && !q ? "Belum ada ulasan" : "Tidak ada ulasan yang cocok"}
-            description={
-              filter === "semua" && !productId && !q
-                ? "Ulasan pelanggan dari pesanan selesai akan muncul di sini."
-                : "Coba ubah tab, produk, atau kata kunci."
-            }
+        {data ? (
+          <DesktopPagination
+            page={page}
+            pageCount={data.pageCount}
+            onPageChange={(next) => setParams({ page: next === 1 ? null : next })}
           />
-        ) : (
-          <ul>
-            {list.data.items.map((review) => (
-              <ReviewCard
-                key={review.id}
-                review={review}
-                pending={setStatus.isPending && setStatus.variables?.id === review.id}
-                onReply={() => setReplying(review)}
-                onStatus={(status) =>
-                  setStatus.mutate(
-                    { id: review.id, status },
-                    {
-                      onSuccess: () =>
-                        toast.success(status === "tampil" ? "Ulasan ditampilkan" : "Ulasan disembunyikan"),
-                    },
-                  )
-                }
-              />
-            ))}
-          </ul>
-        )}
+        ) : null}
       </div>
 
       <ReplySheet key={replying?.id ?? "none"} review={replying} onClose={() => setReplying(null)} />

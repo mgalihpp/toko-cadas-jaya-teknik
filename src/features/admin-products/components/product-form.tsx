@@ -5,6 +5,7 @@ import { CheckIcon, ChevronDownIcon, FolderPlusIcon, Trash2Icon, TriangleAlertIc
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { adminContentClass, panelClass } from "@/components/desktop/admin-ui";
 import { AdminHeader } from "@/components/layout";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
@@ -23,6 +24,13 @@ import {
 } from "../schemas";
 import { DeleteProductDialog } from "./delete-product-dialog";
 import { ProductImagesField } from "./product-images-field";
+import { ToggleTrack } from "./toggle-track";
+
+/** Kolom kiri membentang di semua baris, kotak kanan bertumpuk mulai dari atas. */
+const formGrid =
+  "lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-[18px] xl:grid-cols-[minmax(0,1fr)_420px]";
+const leftColumn = "lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:gap-[18px]";
+const rightColumn = "lg:col-start-2";
 
 const EMPTY_VALUES: ProductFormValues = {
   name: "",
@@ -103,14 +111,22 @@ export function ProductEditForm({ id }: { id: string }) {
 
 type EditingProduct = { id: string; name: string; isActive: boolean };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <>
-      <section className="flex flex-col gap-3 bg-white p-3">
-        <h2 className="text-[15px] font-bold text-ink-900">{title}</h2>
+      <section className={cn("flex flex-col gap-3 bg-white p-3", panelClass, "lg:gap-3.5", className)}>
+        <h2 className="text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]">{title}</h2>
         {children}
       </section>
-      <div className="h-1.5 shrink-0" />
+      <div className="h-1.5 shrink-0 lg:hidden" />
     </>
   );
 }
@@ -120,17 +136,20 @@ function Field({
   label,
   error,
   hint,
+  phoneHint,
   children,
 }: {
   id: string;
   label: string;
   error?: string;
   hint?: string;
+  /** Petunjuk yang hanya tampil di HP. */
+  phoneHint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium text-ink-900">
+      <label htmlFor={id} className="text-[13px] font-medium text-ink-900 lg:leading-[1.35]">
         {label}
       </label>
       {children}
@@ -139,8 +158,8 @@ function Field({
           <TriangleAlertIcon className="size-3.5" />
           {error}
         </p>
-      ) : hint ? (
-        <p className="text-xs font-medium text-ink-500">{hint}</p>
+      ) : hint || phoneHint ? (
+        <p className={cn("text-xs font-medium text-ink-500 lg:leading-[1.35]", !hint && "lg:hidden")}>{hint ?? phoneHint}</p>
       ) : null}
     </div>
   );
@@ -228,198 +247,202 @@ function ProductForm({
   }
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px]">
+    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
       <AdminHeader title={title} backHref="/admin/produk" />
-      {hasErrors ? (
-        <div className="bg-white px-3 py-2.5">
-          <div className="flex gap-2.5 rounded-[10px] border border-error-border bg-error-soft p-3">
-            <TriangleAlertIcon className="size-5 shrink-0 text-error" strokeWidth={2} />
-            <p className="text-[13px] text-ink-900">Periksa isian yang berwarna merah sebelum menyimpan.</p>
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        {hasErrors ? (
+          <div className="bg-white px-3 py-2.5 lg:bg-transparent lg:p-0">
+            <div role="alert" className="flex gap-2.5 rounded-[10px] border border-error-border bg-error-soft p-3">
+              <TriangleAlertIcon className="size-5 shrink-0 text-error" strokeWidth={2} />
+              <p className="text-[13px] text-ink-900">Periksa isian yang berwarna merah sebelum menyimpan.</p>
+            </div>
           </div>
-        </div>
-      ) : null}
-
-      <Section title="Foto produk">
-        <ProductImagesField images={values.images} onChange={(images) => set("images", images)} />
-        {errors.images ? (
-          <p data-form-error className="text-xs font-medium text-error">
-            {errors.images}
-          </p>
         ) : null}
-      </Section>
 
-      <Section title="Informasi produk">
-        <Field id="name" label="Nama produk" error={errors.name}>
-          <input
-            id="name"
-            className={cn(box(Boolean(errors.name)), "h-12")}
-            placeholder="Contoh: Gerinda Tangan Makita 9553B"
-            value={values.name}
-            onChange={(e) => set("name", e.target.value)}
-          />
-        </Field>
-        <Field id="category" label="Kategori" error={errors.categoryId}>
-          <div className="relative">
-            <select
-              id="category"
-              className={cn(box(Boolean(errors.categoryId)), "h-12 appearance-none pr-10", !values.categoryId && "text-ink-500")}
-              value={values.categoryId}
-              onChange={(e) => set("categoryId", e.target.value)}
-              disabled={!categories.data}
-            >
-              <option value="" disabled>
-                {categories.data ? "Pilih kategori" : "Memuat kategori…"}
-              </option>
-              {categories.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-ink-500" />
-          </div>
-        </Field>
-        <div className="flex flex-col gap-1.5">
-          <span id="condition-label" className="text-[13px] font-medium text-ink-900">
-            Kondisi
-          </span>
-          <div role="radiogroup" aria-labelledby="condition-label" className="flex rounded-[10px] bg-ink-50 p-[3px]">
-            {(
-              [
-                ["baru", "Baru"],
-                ["bekas", "Bekas"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={values.condition === value}
-                onClick={() => set("condition", value)}
-                className={cn(
-                  "h-[42px] flex-1 rounded-lg text-sm font-bold",
-                  values.condition === value
-                    ? "bg-white text-brand-700 shadow-[0_1px_4px_rgba(10,40,70,.15)]"
-                    : "text-ink-500",
-                )}
+        <div className={formGrid}>
+          <Section title="Foto produk" className={cn(rightColumn, "lg:gap-3")}>
+            <ProductImagesField images={values.images} onChange={(images) => set("images", images)} />
+            {errors.images ? (
+              <p data-form-error className="text-xs font-medium text-error">
+                {errors.images}
+              </p>
+            ) : null}
+          </Section>
+
+          <div className={leftColumn}>
+            <Section title="Informasi produk">
+              <Field id="name" label="Nama produk" error={errors.name}>
+                <input
+                  id="name"
+                  className={cn(box(Boolean(errors.name)), "h-12")}
+                  placeholder="Contoh: Gerinda Tangan Makita 9553B"
+                  value={values.name}
+                  onChange={(e) => set("name", e.target.value)}
+                />
+              </Field>
+              <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3.5">
+                <Field id="category" label="Kategori" error={errors.categoryId}>
+                  <div className="relative">
+                    <select
+                      id="category"
+                      className={cn(box(Boolean(errors.categoryId)), "h-12 appearance-none pr-10", !values.categoryId && "text-ink-500")}
+                      value={categories.data ? values.categoryId : ""}
+                      onChange={(e) => set("categoryId", e.target.value)}
+                      disabled={!categories.data}
+                    >
+                      <option value="" disabled>
+                        {categories.data ? "Pilih kategori" : "Memuat kategori…"}
+                      </option>
+                      {categories.data?.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-ink-500" />
+                  </div>
+                </Field>
+                <div className="flex flex-col gap-1.5">
+                  <span id="condition-label" className="text-[13px] font-medium text-ink-900 lg:leading-[1.35]">
+                    Kondisi
+                  </span>
+                  <div role="radiogroup" aria-labelledby="condition-label" className="flex rounded-[10px] bg-ink-50 p-[3px] lg:w-full lg:max-w-[246px]">
+                    {(
+                      [
+                        ["baru", "Baru"],
+                        ["bekas", "Bekas"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={values.condition === value}
+                        onClick={() => set("condition", value)}
+                        className={cn(
+                          "h-[42px] flex-1 rounded-lg text-sm font-bold",
+                          values.condition === value
+                            ? "bg-white text-brand-700 shadow-[0_1px_4px_rgba(10,40,70,.15)]"
+                            : "text-ink-500",
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <Field id="price" label="Harga (Rp)" error={errors.price}>
+                  <input
+                    id="price"
+                    inputMode="numeric"
+                    className={cn(box(Boolean(errors.price)), "h-12")}
+                    placeholder="0"
+                    value={values.price}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+                      set("price", digits ? thousands.format(Number(digits)) : "");
+                    }}
+                  />
+                </Field>
+                <Field
+                  id="stock"
+                  label="Stok fisik"
+                  error={errors.stock}
+                  hint={product ? "Ubah stok lewat menu Stok" : "Barang bekas biasanya 1 unit"}
+                >
+                  <input
+                    id="stock"
+                    inputMode="numeric"
+                    disabled={Boolean(product)}
+                    className={cn(box(Boolean(errors.stock)), "h-12 disabled:bg-ink-50 disabled:text-ink-500")}
+                    value={values.stock}
+                    onChange={(e) => set("stock", e.target.value.replace(/\D/g, ""))}
+                  />
+                </Field>
+              </div>
+            </Section>
+
+            <Section title="Detail">
+              <Field id="specs" label="Spesifikasi" error={errors.specs} phoneHint="Tulis satu spesifikasi per baris, misalnya Daya: 550 W">
+                <textarea
+                  id="specs"
+                  rows={3}
+                  className={cn(box(Boolean(errors.specs)), "py-2.5 lg:h-[90px]")}
+                  placeholder={"Daya: 550 W\nChuck: 13 mm"}
+                  value={specsText}
+                  onChange={(e) => {
+                    setSpecsText(e.target.value);
+                    setErrors((er) => ({ ...er, specs: undefined }));
+                  }}
+                />
+              </Field>
+              <Field
+                id="description"
+                label="Deskripsi"
+                error={errors.description}
+                phoneHint={`${thousands.format(values.description.length)} dari ${thousands.format(MAX_DESCRIPTION)} karakter`}
               >
-                {label}
+                <textarea
+                  id="description"
+                  rows={3}
+                  className={cn(box(Boolean(errors.description)), "py-2.5 lg:h-[120px]")}
+                  placeholder="Alat bor untuk bengkel dan proyek harian."
+                  value={values.description}
+                  onChange={(e) => set("description", e.target.value)}
+                />
+              </Field>
+            </Section>
+          </div>
+
+          <section className={cn("flex flex-col gap-3 bg-white p-3", panelClass, rightColumn)}>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={values.isActive}
+              onClick={() => set("isActive", !values.isActive)}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-sm font-bold text-ink-900">Tampilkan di katalog</span>
+                <span className="text-xs text-ink-500">Jika dimatikan, produk tidak terlihat oleh pelanggan. Datanya tetap tersimpan.</span>
+              </span>
+              <ToggleTrack on={values.isActive} />
+            </button>
+          </section>
+
+          {product ? (
+            <section
+              aria-labelledby="danger-zone"
+              className={cn("flex flex-col gap-3 border-y border-error-border bg-error-soft p-3", panelClass, rightColumn)}
+            >
+              <div className="flex flex-col gap-0.5">
+                <h2 id="danger-zone" className="text-sm font-bold text-error">
+                  Zona berbahaya
+                </h2>
+                <p className="text-xs text-ink-700">Produk yang dihapus tidak bisa dikembalikan. Kalau hanya ingin menyembunyikan, matikan &quot;Tampilkan di katalog&quot;.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleting(true)}
+                className="flex h-11 items-center justify-center gap-2 rounded-[10px] border border-error bg-white text-sm font-bold text-error active:bg-error-soft"
+              >
+                <Trash2Icon className="size-[18px]" />
+                Hapus produk
               </button>
-            ))}
-          </div>
+            </section>
+          ) : null}
         </div>
-        <Field id="price" label="Harga (Rp)" error={errors.price}>
-          <input
-            id="price"
-            inputMode="numeric"
-            className={cn(box(Boolean(errors.price)), "h-12")}
-            placeholder="0"
-            value={values.price}
-            onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
-              set("price", digits ? thousands.format(Number(digits)) : "");
-            }}
-          />
-        </Field>
-        <Field
-          id="stock"
-          label="Stok fisik"
-          error={errors.stock}
-          hint={product ? "Ubah stok lewat menu Stok" : "Barang bekas biasanya 1 unit"}
-        >
-          <input
-            id="stock"
-            inputMode="numeric"
-            disabled={Boolean(product)}
-            className={cn(box(Boolean(errors.stock)), "h-12 disabled:bg-ink-50 disabled:text-ink-500")}
-            value={values.stock}
-            onChange={(e) => set("stock", e.target.value.replace(/\D/g, ""))}
-          />
-        </Field>
-      </Section>
 
-      <Section title="Detail">
-        <Field id="specs" label="Spesifikasi" error={errors.specs} hint="Tulis satu spesifikasi per baris, misalnya Daya: 550 W">
-          <textarea
-            id="specs"
-            rows={3}
-            className={cn(box(Boolean(errors.specs)), "py-2.5")}
-            placeholder={"Daya: 550 W\nChuck: 13 mm"}
-            value={specsText}
-            onChange={(e) => {
-              setSpecsText(e.target.value);
-              setErrors((er) => ({ ...er, specs: undefined }));
-            }}
-          />
-        </Field>
-        <Field
-          id="description"
-          label="Deskripsi"
-          error={errors.description}
-          hint={`${thousands.format(values.description.length)} dari ${thousands.format(MAX_DESCRIPTION)} karakter`}
-        >
-          <textarea
-            id="description"
-            rows={3}
-            className={cn(box(Boolean(errors.description)), "py-2.5")}
-            placeholder="Alat bor untuk bengkel dan proyek harian."
-            value={values.description}
-            onChange={(e) => set("description", e.target.value)}
-          />
-        </Field>
-      </Section>
-
-      <section className="flex flex-col gap-3 bg-white p-3">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={values.isActive}
-          onClick={() => set("isActive", !values.isActive)}
-          className="flex items-center gap-2.5 text-left"
-        >
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-sm font-bold text-ink-900">Tampilkan di katalog</span>
-            <span className="text-xs text-ink-500">Jika dimatikan, produk tidak terlihat oleh pelanggan. Datanya tetap tersimpan.</span>
-          </span>
-          <span className={cn("relative h-[26px] w-11 rounded-full transition-colors", values.isActive ? "bg-brand-600" : "bg-ink-300")}>
-            <span
-              className={cn(
-                "absolute top-[3px] size-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.3)] transition-all",
-                values.isActive ? "left-[21px]" : "left-[3px]",
-              )}
-            />
-          </span>
-        </button>
-      </section>
-
-      {product ? (
-        <section aria-labelledby="danger-zone" className="flex flex-col gap-3 border-y border-error-border bg-error-soft p-3">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="danger-zone" className="text-sm font-bold text-error">
-              Zona berbahaya
-            </h2>
-            <p className="text-xs text-ink-700">Produk yang dihapus tidak bisa dikembalikan. Kalau hanya ingin menyembunyikan, matikan &quot;Tampilkan di katalog&quot;.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDeleting(true)}
-            className="flex h-11 items-center justify-center gap-2 rounded-[10px] border border-error bg-white text-sm font-bold text-error active:bg-error-soft"
-          >
-            <Trash2Icon className="size-[18px]" />
-            Hapus produk
-          </button>
-        </section>
-      ) : null}
-
-      <StickyBar>
-        <MButton variant="outline" size="lg" block onClick={() => router.push("/admin/produk")}>
-          Batal
-        </MButton>
-        <MButton size="lg" block loading={pending} onClick={submit}>
-          <CheckIcon className="size-[18px]" />
-          Simpan produk
-        </MButton>
-      </StickyBar>
+        <StickyBar className="lg:justify-end lg:gap-3">
+          <MButton variant="outline" size="lg" block className="lg:w-[140px]" onClick={() => router.push("/admin/produk")}>
+            Batal
+          </MButton>
+          <MButton size="lg" block className="lg:w-[200px]" loading={pending} onClick={submit}>
+            {pending ? null : <CheckIcon className="size-[18px]" />}
+            Simpan produk
+          </MButton>
+        </StickyBar>
+      </div>
 
       {product ? (
         <DeleteProductDialog
@@ -436,9 +459,35 @@ function ProductFormSkeleton() {
   return (
     <div className="flex flex-1 flex-col">
       <AdminHeader title="Ubah produk" backHref="/admin/produk" />
-      <div role="status" className="flex flex-col gap-1.5">
-        <Skeleton className="h-36 rounded-none" />
-        <Skeleton className="h-96 rounded-none" />
+      <div role="status" className={cn("flex flex-col gap-1.5", adminContentClass)}>
+        <span className="sr-only">Memuat produk</span>
+        <div className="contents lg:hidden">
+          <Skeleton className="h-36 rounded-none" />
+          <Skeleton className="h-96 rounded-none" />
+        </div>
+        <div className={cn("hidden", formGrid)}>
+          <div className={cn("flex-col gap-3.5", panelClass, rightColumn, "lg:flex")}>
+            <Skeleton className="h-[18px] w-32" />
+            <Skeleton className="h-[220px] rounded-xl" />
+            <Skeleton className="size-16 rounded-lg" />
+          </div>
+          <div className={leftColumn}>
+            {[3, 2].map((rows) => (
+              <div key={rows} className={cn("flex flex-col gap-3.5", panelClass)}>
+                <Skeleton className="h-[18px] w-40" />
+                {Array.from({ length: rows }, (_, i) => (
+                  <div key={i} className="flex flex-col gap-1.5">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className={cn("rounded-[10px]", rows === 3 ? "h-12" : "h-[100px]")} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className={cn(panelClass, rightColumn)}>
+            <Skeleton className="h-10" />
+          </div>
+        </div>
       </div>
     </div>
   );

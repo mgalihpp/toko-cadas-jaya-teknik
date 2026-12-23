@@ -39,6 +39,7 @@ const firstImages = async (
 export const listInput = z.object({
   q: z.string().trim().max(100).optional(),
   categorySlug: z.string().optional(),
+  categorySlugs: z.array(z.string().max(100)).max(50).optional(),
   condition: z.enum(CONDITIONS).optional(),
   minPrice: z.number().int().min(0).optional(),
   maxPrice: z.number().int().min(0).optional(),
@@ -98,6 +99,7 @@ export const catalogRouter = createTRPCRouter({
           )
         : undefined,
       input.categorySlug ? eq(categories.slug, input.categorySlug) : undefined,
+      input.categorySlugs?.length ? inArray(categories.slug, input.categorySlugs) : undefined,
       input.condition ? eq(products.condition, input.condition) : undefined,
       input.minPrice !== undefined ? gte(products.price, input.minPrice) : undefined,
       input.maxPrice !== undefined ? lte(products.price, input.maxPrice) : undefined,
@@ -196,8 +198,8 @@ export const catalogRouter = createTRPCRouter({
       .from(products)
       .innerJoin(categories, eq(categories.id, products.categoryId))
       .where(eq(products.isActive, true))
-      .orderBy(desc(products.createdAt))
-      .limit(12);
+      .orderBy(desc(products.createdAt), asc(products.id))
+      .limit(30);
     const images = await firstImages(
       ctx.db,
       rows.map((r) => r.id)

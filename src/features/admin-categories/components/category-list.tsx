@@ -1,11 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
+import { FolderIcon, PencilIcon, SearchIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AdminHeader, AdminHeaderAction } from "@/components/layout";
+import { AdminCell, AdminRow, AdminTable, panelClass } from "@/components/desktop/admin-ui";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetRoot } from "@/components/mobile/sheet";
 import { EmptyState, ErrorState } from "@/components/shared";
@@ -14,7 +14,17 @@ import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { CategoryIcon } from "./category-icon";
 
-export function CategoryList() {
+const actionButton = "flex size-10 items-center justify-center rounded-full";
+
+/** Daftar kategori: baris sederhana di HP, tabel di desktop, plus dialog hapus. */
+export function CategoryTable({
+  onDeleteError,
+  onDeleted,
+}: {
+  /** `null` menghapus pesan gagal sebelumnya. */
+  onDeleteError: (message: string | null) => void;
+  onDeleted: (id: string) => void;
+}) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const categories = useQuery(trpc.admin.categories.list.queryOptions());
@@ -23,31 +33,39 @@ export function CategoryList() {
 
   const remove = useMutation(
     trpc.admin.categories.delete.mutationOptions({
-      onSuccess: async () => {
+      onSuccess: async (_, { id }) => {
         toast.success("Kategori dihapus");
         setToDelete(null);
+        onDeleted(id);
         await Promise.all([
           queryClient.invalidateQueries(trpc.admin.categories.pathFilter()),
           queryClient.invalidateQueries(trpc.catalog.pathFilter()),
         ]);
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => {
+        setToDelete(null);
+        if (window.matchMedia("(min-width: 1024px)").matches) onDeleteError(error.message);
+        else toast.error(error.message);
+        void queryClient.invalidateQueries(trpc.admin.categories.pathFilter());
+      },
     }),
   );
 
-  const rows = (categories.data ?? []).filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
+  function askDelete(c: { id: string; name: string; productCount: number }) {
+    if (c.productCount > 0) {
+      onDeleteError(`Kategori ${c.name} masih dipakai ${c.productCount} produk, jadi tidak bisa dihapus.`);
+      return;
+    }
+    onDeleteError(null);
+    setToDelete({ id: c.id, name: c.name });
+  }
+
+  const all = categories.data ?? [];
+  const rows = all.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
-    <div className="flex flex-1 flex-col">
-      <AdminHeader
-        title="Kategori"
-        right={
-          <AdminHeaderAction label="Tambah kategori" href="/admin/kategori/baru">
-            <PlusIcon className="size-6" strokeWidth={1.8} />
-          </AdminHeaderAction>
-        }
-      />
-      <div className="bg-white px-3 py-2.5">
+    <>
+      <div className="bg-white px-3 py-2.5 lg:hidden">
         <div className="flex h-11 items-center gap-2 rounded-[10px] bg-ink-50 px-3">
           <SearchIcon className="size-5 text-brand-600" strokeWidth={2} />
           <input
@@ -62,11 +80,17 @@ export function CategoryList() {
       </div>
 
       {categories.isError ? (
-        <ErrorState description={categories.error.message} onRetry={() => categories.refetch()} />
+        <div className={panelClass}>
+          <ErrorState description={categories.error.message} onRetry={() => categories.refetch()} />
+        </div>
       ) : !categories.data ? (
-        <div role="status" className="flex flex-col">
+        <div
+          role="status"
+          aria-label="Memuat kategori"
+          className="flex flex-col lg:overflow-hidden lg:rounded-[12px] lg:border lg:border-ink-200"
+        >
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-2 border-b border-ink-200 bg-white p-3">
+            <div key={i} className="flex items-center gap-2 border-b border-ink-200 bg-white p-3 lg:gap-3 lg:px-5 lg:py-3.5 lg:last:border-b-0">
               <Skeleton className="size-[42px] rounded-xl" />
               <div className="flex flex-1 flex-col gap-1.5">
                 <Skeleton className="h-3.5 w-24" />
@@ -75,14 +99,17 @@ export function CategoryList() {
             </div>
           ))}
         </div>
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={FolderIcon}
-          title={q ? "Kategori tidak ditemukan" : "Belum ada kategori"}
-          description={q ? "Coba kata kunci lain." : "Kategori membantu pelanggan menyaring produk di katalog."}
-        />
       ) : (
-        <ul>
+        <>
+          {rows.length === 0 ? (
+            <EmptyState
+              className="lg:hidden"
+              icon={FolderIcon}
+              title={q ? "Kategori tidak ditemukan" : "Belum ada kategori"}
+              description={q ? "Coba kata kunci lain." : "Kategori membantu pelanggan menyaring produk di katalog."}
+            />
+          ) : null}
+          <ul className="lg:hidden">
           {rows.map((c) => {
             const used = c.productCount > 0;
             return (
@@ -97,7 +124,7 @@ export function CategoryList() {
                 <Link
                   href={`/admin/kategori/${c.id}`}
                   aria-label={`Ubah ${c.name}`}
-                  className="flex size-10 items-center justify-center rounded-full text-brand-600"
+                  className={cn(actionButton, "text-brand-600")}
                 >
                   <PencilIcon className="size-5" strokeWidth={1.8} />
                 </Link>
@@ -106,18 +133,60 @@ export function CategoryList() {
                   aria-label={`Hapus ${c.name}`}
                   disabled={used}
                   title={used ? "Kategori masih dipakai produk" : undefined}
-                  onClick={() => setToDelete({ id: c.id, name: c.name })}
-                  className={cn(
-                    "flex size-10 items-center justify-center rounded-full",
-                    used ? "text-[#B6C2CD]" : "text-error",
-                  )}
+                  onClick={() => askDelete(c)}
+                  className={cn(actionButton, used ? "text-[#B6C2CD]" : "text-error")}
                 >
                   <Trash2Icon className="size-5" strokeWidth={1.8} />
                 </button>
               </li>
             );
           })}
-        </ul>
+          </ul>
+          {all.length === 0 ? (
+            <div className={cn("hidden lg:block", panelClass)}>
+              <EmptyState
+                icon={FolderIcon}
+                title="Belum ada kategori"
+                description="Kategori membantu pelanggan menyaring produk di katalog."
+              />
+            </div>
+          ) : (
+            <AdminTable label="Daftar kategori" columns="2fr 1fr 110px" head={["Kategori", "Jumlah produk", "Aksi"]}>
+              {all.map((c) => (
+                <AdminRow key={c.id}>
+                  <AdminCell className="flex items-center gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100">
+                      <CategoryIcon slug={c.slug} icon={c.icon} className="size-[22px] text-brand-600" />
+                    </span>
+                    <span className="line-clamp-2 min-w-0 text-[15px] font-bold">{c.name}</span>
+                  </AdminCell>
+                  <AdminCell className="text-ink-500">{c.productCount} produk</AdminCell>
+                  <AdminCell className="flex items-center gap-0.5">
+                    <Link
+                      href={`/admin/kategori/${c.id}`}
+                      aria-label={`Ubah ${c.name}`}
+                      className={cn(actionButton, "text-brand-600 hover:bg-brand-100")}
+                    >
+                      <PencilIcon className="size-[22px]" strokeWidth={1.8} />
+                    </Link>
+                    <button
+                      type="button"
+                      aria-label={`Hapus ${c.name}`}
+                      title={c.productCount > 0 ? "Kategori masih dipakai produk" : undefined}
+                      onClick={() => askDelete(c)}
+                      className={cn(
+                        actionButton,
+                        c.productCount > 0 ? "text-[#B6C2CD] hover:bg-ink-50" : "text-error hover:bg-error-soft",
+                      )}
+                    >
+                      <Trash2Icon className="size-[22px]" strokeWidth={1.8} />
+                    </button>
+                  </AdminCell>
+                </AdminRow>
+              ))}
+            </AdminTable>
+          )}
+        </>
       )}
 
       <SheetRoot open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
@@ -149,6 +218,6 @@ export function CategoryList() {
           </div>
         </BottomSheet>
       </SheetRoot>
-    </div>
+    </>
   );
 }

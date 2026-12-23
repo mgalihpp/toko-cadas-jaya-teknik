@@ -15,8 +15,8 @@ function useKeyboardInset(el: HTMLElement | null) {
 
     const update = () => {
       const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      el.style.bottom = `${inset}px`;
-      el.style.maxHeight = `${Math.min(vv.height * 0.88, vv.height - 16)}px`;
+      el.style.setProperty("bottom", `${inset}px`);
+      el.style.setProperty("max-height", `${Math.min(vv.height * 0.88, vv.height - 16)}px`);
       const active = document.activeElement;
       if (inset > 0 && active instanceof HTMLElement && el.contains(active)) {
         active.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -29,8 +29,8 @@ function useKeyboardInset(el: HTMLElement | null) {
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
-      el.style.bottom = "";
-      el.style.maxHeight = "";
+      el.style.removeProperty("bottom");
+      el.style.removeProperty("max-height");
     };
   }, [el]);
 }
@@ -47,12 +47,24 @@ function Overlay() {
   );
 }
 
+const DESKTOP_SHAPES = {
+  dialog:
+    "lg:top-1/2 lg:bottom-auto lg:max-h-[85svh] lg:max-w-[480px] lg:-translate-y-1/2 lg:rounded-[16px] lg:pt-3 lg:pb-2 lg:data-open:fade-in-0 lg:data-open:zoom-in-95 lg:data-open:slide-in-from-bottom-0 lg:data-closed:fade-out-0 lg:data-closed:slide-out-to-bottom-0",
+  panel:
+    "lg:inset-y-0 lg:right-0 lg:left-auto lg:mx-0 lg:max-h-none lg:w-[440px] lg:max-w-none lg:rounded-none lg:p-3 lg:shadow-[-10px_0_40px_rgba(0,0,0,.2)] lg:data-open:slide-in-from-bottom-0 lg:data-open:slide-in-from-right lg:data-closed:slide-out-to-bottom-0 lg:data-closed:slide-out-to-right",
+} as const;
+
 export function BottomSheet({
   className,
   children,
   title,
+  desktop = "dialog",
   ...props
-}: Omit<React.ComponentProps<typeof Dialog.Content>, "title"> & { title: string }) {
+}: Omit<React.ComponentProps<typeof Dialog.Content>, "title"> & {
+  title: string;
+  /** Bentuk di desktop: dialog di tengah, atau panel penuh di sisi kanan. */
+  desktop?: "dialog" | "panel";
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const startY = useRef<number | null>(null);
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
@@ -64,7 +76,8 @@ export function BottomSheet({
         ref={setContentEl}
         aria-describedby={undefined}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-[430px] flex-col rounded-t-[20px] bg-white outline-none data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom lg:top-1/2 lg:bottom-auto lg:max-h-[80svh] lg:max-w-[480px] lg:-translate-y-1/2 lg:rounded-[20px] lg:pb-2 lg:data-open:fade-in-0 lg:data-open:zoom-in-95 lg:data-open:slide-in-from-bottom-0 lg:data-closed:fade-out-0 lg:data-closed:slide-out-to-bottom-0",
+          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-[430px] flex-col rounded-t-[20px] bg-white outline-none data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom",
+          DESKTOP_SHAPES[desktop],
           className,
         )}
         {...props}
@@ -72,7 +85,7 @@ export function BottomSheet({
         <Dialog.Title className="sr-only">{title}</Dialog.Title>
         <Dialog.Close ref={closeRef} className="hidden" tabIndex={-1} aria-hidden />
         <div
-          className="flex h-5 shrink-0 touch-none items-start justify-center pt-2"
+          className="flex h-5 shrink-0 touch-none items-start justify-center pt-2 lg:hidden"
           onTouchStart={(e) => {
             startY.current = e.touches[0].clientY;
           }}

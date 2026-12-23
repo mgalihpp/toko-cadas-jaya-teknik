@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { MButton } from "@/components/mobile/m-button";
@@ -8,12 +8,11 @@ import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
-import { toProductListInput, type CatalogFilters } from "../schemas";
+import { CLEARED_FILTERS, toProductListInput, type CatalogFilters } from "../schemas";
 import type { CategoryWithCount } from "../types";
+import { PriceSlider, SwitchTrack, usePriceBounds } from "./filter-controls";
 
-type Draft = Pick<CatalogFilters, "condition" | "categorySlug" | "minPrice" | "maxPrice" | "inStock">;
-
-const STEP = 10_000;
+type Draft = Pick<CatalogFilters, "condition" | "categorySlugs" | "minPrice" | "maxPrice" | "inStock">;
 
 function Chip({
   active,
@@ -66,13 +65,11 @@ export function CatalogFilterSheet({
   onApply: (draft: Draft) => void;
 }) {
   const trpc = useTRPC();
-  const { data: bounds } = useSuspenseQuery(trpc.catalog.priceRange.queryOptions());
-  const lo = Math.floor(bounds.min / STEP) * STEP;
-  const hi = Math.max(Math.ceil(bounds.max / STEP) * STEP, lo + STEP);
+  const bounds = usePriceBounds();
 
   const initial = (): Draft => ({
     condition: filters.condition,
-    categorySlug: filters.categorySlug,
+    categorySlugs: filters.categorySlugs,
     minPrice: filters.minPrice,
     maxPrice: filters.maxPrice,
     inStock: filters.inStock,
@@ -90,13 +87,8 @@ export function CatalogFilterSheet({
       { enabled: open, placeholderData: (prev) => prev }
     )
   );
-  const min = draft.minPrice ?? lo;
-  const max = draft.maxPrice ?? hi;
-  const pct = (v: number) => ((v - lo) / (hi - lo)) * 100;
-  const setMin = (v: number) =>
-    setDraft((d) => ({ ...d, minPrice: v <= lo ? undefined : Math.min(v, max - STEP) }));
-  const setMax = (v: number) =>
-    setDraft((d) => ({ ...d, maxPrice: v >= hi ? undefined : Math.max(v, min + STEP) }));
+  const min = draft.minPrice ?? bounds.lo;
+  const max = draft.maxPrice ?? bounds.hi;
   const priceActive = draft.minPrice !== undefined || draft.maxPrice !== undefined;
 
   return (
@@ -134,11 +126,11 @@ export function CatalogFilterSheet({
                 {categories.map((category) => (
                   <Chip
                     key={category.id}
-                    active={draft.categorySlug === category.slug}
+                    active={draft.categorySlugs?.includes(category.slug) ?? false}
                     onClick={() =>
                       setDraft((d) => ({
                         ...d,
-                        categorySlug: d.categorySlug === category.slug ? undefined : category.slug,
+                        categorySlugs: d.categorySlugs?.includes(category.slug) ? undefined : [category.slug],
                       }))
                     }
                   >
@@ -158,33 +150,13 @@ export function CatalogFilterSheet({
                 </p>
               ) : null}
             </div>
-            <div className="relative mx-2 mt-1 h-7">
-              <span className="absolute inset-x-0 top-3 h-1 rounded-sm bg-ink-200" />
-              <span
-                className="absolute top-3 h-1 rounded-sm bg-brand-600"
-                style={{ left: `${pct(min)}%`, right: `${100 - pct(max)}%` }}
-              />
-              <input
-                type="range"
-                aria-label="Harga minimum"
-                className="cjt-range"
-                min={lo}
-                max={hi}
-                step={STEP}
-                value={min}
-                onChange={(e) => setMin(Number(e.target.value))}
-              />
-              <input
-                type="range"
-                aria-label="Harga maksimum"
-                className="cjt-range"
-                min={lo}
-                max={hi}
-                step={STEP}
-                value={max}
-                onChange={(e) => setMax(Number(e.target.value))}
-              />
-            </div>
+            <PriceSlider
+              bounds={bounds}
+              minPrice={draft.minPrice}
+              maxPrice={draft.maxPrice}
+              onChange={(price) => setDraft((d) => ({ ...d, ...price }))}
+              className="mx-2 mt-1"
+            />
             <div className="flex items-center gap-2">
               <PriceInput value={min} label="Harga minimum" />
               <span className="text-sm text-ink-500">–</span>
@@ -201,19 +173,7 @@ export function CatalogFilterSheet({
           >
             <CheckIcon className="size-5 text-success" strokeWidth={2.2} />
             <span className="flex-1 text-sm font-medium text-ink-900">Hanya yang stoknya tersedia</span>
-            <span
-              className={cn(
-                "relative h-[26px] w-11 rounded-full transition-colors",
-                draft.inStock ? "bg-brand-600" : "bg-ink-300",
-              )}
-            >
-              <span
-                className={cn(
-                  "absolute top-[3px] size-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.3)] transition-all",
-                  draft.inStock ? "left-[21px]" : "left-[3px]",
-                )}
-              />
-            </span>
+            <SwitchTrack on={Boolean(draft.inStock)} />
           </button>
         </div>
         <div className="flex gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px]">
@@ -221,7 +181,7 @@ export function CatalogFilterSheet({
             variant="outline"
             className="w-[110px]"
             onClick={() =>
-              setDraft({ condition: undefined, categorySlug: undefined, minPrice: undefined, maxPrice: undefined, inStock: undefined })
+              setDraft(CLEARED_FILTERS)
             }
           >
             Reset

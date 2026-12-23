@@ -52,7 +52,7 @@ export function DeleteProductDialog({ product, onOpenChange, onDeleted }: Props)
             <XIcon className="size-6" strokeWidth={1.8} />
           </SheetClose>
         </div>
-        <div className="flex flex-col gap-3 px-4 py-1">
+        <div className="flex flex-col gap-3 px-4 py-1 lg:pb-4">
           <div
             className={
               conflict
@@ -73,8 +73,8 @@ export function DeleteProductDialog({ product, onOpenChange, onDeleted }: Props)
             </div>
           </div>
         </div>
-        <div className="flex gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px]">
-          <MButton variant="outline" size="lg" className="w-[110px]" disabled={busy} onClick={close}>
+        <div className="flex gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px] lg:pt-4 lg:pb-3">
+          <MButton variant="outline" size="lg" className="w-[110px] lg:shrink-0" disabled={busy} onClick={close}>
             Batal
           </MButton>
           {conflict ? (

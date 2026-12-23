@@ -2,7 +2,9 @@ import { TruckIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { catalogHref } from "@/features/catalog";
-import { getCategories } from "@/features/home/data";
+import { getCategories, getStoreSettings } from "@/features/home/data";
+import { whatsAppLink } from "@/lib/whatsapp";
+import { CategoryRowGate } from "./category-row-gate";
 import { StoreDesktopBar } from "./store-desktop-bar";
 
 const MAX_CATEGORIES = 8;
@@ -34,6 +36,17 @@ async function CategoryRow() {
   );
 }
 
+async function HelpLink() {
+  const settings = await getStoreSettings().catch(() => null);
+  const href = settings ? whatsAppLink(settings.phone, "Halo, saya butuh bantuan belanja di Cadas Jaya Teknik.") : null;
+  if (!href) return null;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="hover:text-white hover:underline">
+      Bantuan
+    </a>
+  );
+}
+
 /** Header toko untuk layar lebar (lg ke atas). Di HP tetap pakai header mobile per halaman. */
 export function StoreDesktopHeader() {
   return (
@@ -45,13 +58,20 @@ export function StoreDesktopHeader() {
           <Link href="/kontak" className="hover:text-white hover:underline">
             Kontak dan lokasi
           </Link>
+          <Suspense fallback={null}>
+            <HelpLink />
+          </Suspense>
         </div>
       </div>
       <Suspense fallback={<div className="h-20 bg-gradient-to-b from-brand-700 to-brand-600" />}>
         <StoreDesktopBar />
       </Suspense>
-      <Suspense fallback={<div className="h-[46px] border-b border-ink-200 bg-white" />}>
-        <CategoryRow />
+      <Suspense fallback={null}>
+        <CategoryRowGate>
+          <Suspense fallback={<div className="h-[46px] border-b border-ink-200 bg-white" />}>
+            <CategoryRow />
+          </Suspense>
+        </CategoryRowGate>
       </Suspense>
     </header>
   );

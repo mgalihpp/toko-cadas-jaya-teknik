@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, count, desc, eq, gt, gte, ilike, lte, sql } from "drizzle-orm";
 import { z } from "zod";
-import { productImages, products, stockLogs, users } from "@/server/db/schema";
+import { categories, productImages, products, stockLogs, users } from "@/server/db/schema";
 import { adminProcedure, createTRPCRouter } from "../../trpc";
 import { available, likePattern, pageCount } from "@/server/db/helpers";
 
@@ -9,6 +9,7 @@ export const adminStockRouter = createTRPCRouter({
   list: adminProcedure
     .input(
       z.object({
+        productId: z.uuid().optional(),
         q: z.string().trim().max(100).optional(),
         lowStockOnly: z.boolean().default(false),
         lockedOnly: z.boolean().default(false),
@@ -19,6 +20,7 @@ export const adminStockRouter = createTRPCRouter({
     )
     .query(async ({ ctx, input }) => {
       const where = and(
+        input.productId ? eq(products.id, input.productId) : undefined,
         input.q ? ilike(products.name, likePattern(input.q)) : undefined,
         input.lowStockOnly ? lte(available, input.lowStockThreshold) : undefined,
         input.lockedOnly ? gt(products.stockLocked, 0) : undefined
@@ -28,6 +30,7 @@ export const adminStockRouter = createTRPCRouter({
           .select({
             id: products.id,
             name: products.name,
+            categoryName: categories.name,
             condition: products.condition,
             isActive: products.isActive,
             stockPhysical: products.stockPhysical,
@@ -39,8 +42,9 @@ export const adminStockRouter = createTRPCRouter({
             ),
           })
           .from(products)
+          .innerJoin(categories, eq(categories.id, products.categoryId))
           .where(where)
-          .orderBy(asc(available), asc(products.name))
+          .orderBy(asc(available), asc(products.name), asc(products.id))
           .limit(input.pageSize)
           .offset((input.page - 1) * input.pageSize),
         ctx.db.select({ total: count() }).from(products).where(where),
@@ -139,21 +143,33 @@ export const adminStockRouter = createTRPCRouter({
         .limit(input.limit)
     ),
 
-  recentLogs: adminProcedure.query(({ ctx }) =>
-    ctx.db
-      .select({
-        id: stockLogs.id,
-        productName: products.name,
-        change: stockLogs.change,
-        reason: stockLogs.reason,
-        note: stockLogs.note,
-        actorName: users.name,
-        createdAt: stockLogs.createdAt,
+  recentLogs: adminProcedure
+    .input(
+      z.object({
+        page: z.number().int().min(1).default(1),
+        pageSize: z.number().int().min(1).max(100).default(20),
       })
-      .from(stockLogs)
-      .innerJoin(products, eq(products.id, stockLogs.productId))
-      .leftJoin(users, eq(users.id, stockLogs.actorId))
-      .orderBy(desc(stockLogs.createdAt))
-      .limit(100)
-  ),
+    )
+    .query(async ({ ctx, input }) => {
+      const [items, [{ total }]] = await Promise.all([
+        ctx.db
+          .select({
+            id: stockLogs.id,
+            productName: products.name,
+            change: stockLogs.change,
+            reason: stockLogs.reason,
+            note: stockLogs.note,
+            actorName: users.name,
+            createdAt: stockLogs.createdAt,
+          })
+          .from(stockLogs)
+          .innerJoin(products, eq(products.id, stockLogs.productId))
+          .leftJoin(users, eq(users.id, stockLogs.actorId))
+          .orderBy(desc(stockLogs.createdAt), desc(stockLogs.id))
+          .limit(input.pageSize)
+          .offset((input.page - 1) * input.pageSize),
+        ctx.db.select({ total: count() }).from(stockLogs),
+      ]);
+      return { items, total, page: input.page, pageCount: pageCount(total, input.pageSize) };
+    }),
 });

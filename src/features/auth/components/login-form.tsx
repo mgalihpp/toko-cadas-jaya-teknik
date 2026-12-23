@@ -11,7 +11,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, loginSchema, type FieldErrors, type LoginInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { AuthBanner, AuthFootnote, AuthTabs } from "./auth-shell";
+import { AuthBanner, AuthDesktopTitle, AuthFootnote, AuthTabs } from "./auth-shell";
 
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
@@ -21,6 +21,7 @@ export function LoginForm({ next }: { next: string }) {
   const [pending, setPending] = useState(false);
   const scrollToError = useScrollToFormError();
   const toCheckout = next.startsWith("/checkout");
+  const fromCart = toCheckout || next.startsWith("/keranjang");
 
   function setField(field: keyof LoginInput, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -50,17 +51,27 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <>
+      <AuthDesktopTitle>Selamat datang</AuthDesktopTitle>
       <AuthTabs active="masuk" next={next} />
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
         {formError ? (
           <AuthBanner tone="error" title="Gagal masuk">
             {formError}
           </AuthBanner>
-        ) : toCheckout ? (
-          <AuthBanner tone="info" icon={ShoppingCartIcon}>
-            Masuk dulu untuk memesan. Isi keranjangmu tetap tersimpan.
-          </AuthBanner>
-        ) : null}
+        ) : (
+          <>
+            {toCheckout ? (
+              <AuthBanner tone="info" icon={ShoppingCartIcon} className="lg:hidden">
+                Masuk dulu untuk memesan. Isi keranjangmu tetap tersimpan.
+              </AuthBanner>
+            ) : null}
+            {fromCart ? (
+              <AuthBanner tone="info" icon={LockIcon} className="hidden lg:flex">
+                Masuk dulu untuk lanjut checkout. Isi keranjangmu tetap tersimpan.
+              </AuthBanner>
+            ) : null}
+          </>
+        )}
         <AuthField
           id="email"
           label="Email"
@@ -94,7 +105,7 @@ export function LoginForm({ next }: { next: string }) {
         >
           Lupa kata sandi?
         </Link>
-        <MButton type="submit" size="lg" block loading={pending}>
+        <MButton type="submit" size="lg" block loading={pending} className="lg:h-[52px]">
           {pending ? "Memproses…" : "Masuk"}
         </MButton>
         <AuthFootnote />

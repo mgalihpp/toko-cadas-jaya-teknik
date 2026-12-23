@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { MessageSquareIcon, MinusIcon, PlusIcon, ShoppingCartIcon, XIcon } from "lucide-react";
+import { HeartIcon, MessageSquareIcon, MinusIcon, PlusIcon, Share2Icon, ShoppingCartIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -9,12 +9,14 @@ import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { setPreferredFulfillment, type Fulfillment } from "@/features/checkout/preference";
+import { useFavoriteIds, useToggleFavorite } from "@/features/favorites";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { toWhatsAppNumber } from "@/lib/whatsapp";
 import { useTRPC } from "@/trpc/client";
 import { useAddToCart } from "../hooks/use-add-to-cart";
 import type { ProductDetail } from "../types";
+import { shareProduct } from "./product-detail-share";
 import { ProductImage } from "./product-image";
 
 function Stepper({
@@ -56,6 +58,64 @@ function Stepper({
   );
 }
 
+const FULFILLMENTS: [Fulfillment, string][] = [
+  ["kirim", "Dikirim"],
+  ["ambil", "Ambil di toko"],
+];
+
+function FulfillmentChoice({
+  value,
+  onChange,
+  disabled,
+  className,
+}: {
+  value: Fulfillment;
+  onChange: (value: Fulfillment) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label="Cara menerima barang" className="flex gap-2">
+      {FULFILLMENTS.map(([option, label]) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={value === option}
+          disabled={disabled}
+          onClick={() => onChange(option)}
+          className={cn(
+            "h-[38px] rounded-lg border-[1.5px] px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50",
+            value === option
+              ? "border-brand-600 bg-brand-100 font-bold text-brand-700"
+              : "border-ink-200 bg-white font-medium text-ink-900",
+            className,
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SaveAndShare({ product }: { product: ProductDetail }) {
+  const favorited = useFavoriteIds().has(product.id);
+  const toggleFavorite = useToggleFavorite();
+  const action = "flex items-center gap-2 text-sm font-medium text-ink-500 hover:text-brand-700";
+  return (
+    <div className="mt-1 flex items-center gap-4">
+      <button type="button" onClick={() => toggleFavorite(product.id)} className={action}>
+        <HeartIcon className={cn("size-5", favorited && "fill-error text-error")} strokeWidth={1.8} />
+        {favorited ? "Tersimpan di favorit" : "Simpan ke favorit"}
+      </button>
+      <button type="button" onClick={() => shareProduct(product.name)} className={action}>
+        <Share2Icon className="size-5" strokeWidth={1.8} />
+        Bagikan
+      </button>
+    </div>
+  );
+}
+
 export function ProductBuyBar({ product }: { product: ProductDetail }) {
   const router = useRouter();
   const trpc = useTRPC();
@@ -75,12 +135,13 @@ export function ProductBuyBar({ product }: { product: ProductDetail }) {
     setOpen(true);
   }
 
-  async function submit() {
+  async function submit(kind: "add" | "buy") {
+    setIntent(kind);
     const ok = await addToCart(product.id, qty);
     if (!ok) return;
     setPreferredFulfillment(fulfillment);
     setOpen(false);
-    if (intent === "buy") {
+    if (kind === "buy") {
       router.push("/keranjang");
       return;
     }
@@ -91,7 +152,58 @@ export function ProductBuyBar({ product }: { product: ProductDetail }) {
 
   return (
     <>
-      <StickyBar>
+      <div className="hidden flex-col gap-3.5 lg:flex">
+        <div className="h-px bg-ink-200" />
+        <div className="flex items-center gap-2">
+          <p className="w-[110px] shrink-0 text-sm text-ink-500">Pengambilan</p>
+          <FulfillmentChoice
+            value={fulfillment}
+            onChange={setFulfillment}
+            disabled={soldOut}
+            className="h-[42px] px-[18px]"
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <p className="w-[106px] shrink-0 text-sm text-ink-500">Jumlah</p>
+          <Stepper value={qty} max={available} disabled={isPending || soldOut} onChange={setQuantity} />
+          <p className="text-[13px] text-ink-500">{soldOut ? "Stok habis" : `Maks ${available} unit`}</p>
+        </div>
+        <div className="mt-2 flex gap-3">
+          <MButton
+            variant="outline"
+            className={cn(
+              "h-[54px] max-w-60 min-w-0 flex-1 px-2 enabled:hover:bg-brand-50",
+              !soldOut && "disabled:border-brand-600 disabled:text-brand-700",
+            )}
+            loading={isPending && intent === "add"}
+            disabled={soldOut || isPending || isSessionLoading}
+            onClick={() => submit("add")}
+          >
+            {isPending && intent === "add" ? (
+              "Menambahkan…"
+            ) : (
+              <>
+                <ShoppingCartIcon className="size-[18px]" />
+                Masukkan keranjang
+              </>
+            )}
+          </MButton>
+          <MButton
+            className={cn(
+              "h-[54px] max-w-60 min-w-0 flex-1 px-2 enabled:hover:bg-brand-700",
+              !soldOut && "disabled:bg-brand-600 disabled:text-white",
+            )}
+            loading={isPending && intent === "buy"}
+            disabled={soldOut || isPending || isSessionLoading}
+            onClick={() => submit("buy")}
+          >
+            {soldOut ? "Stok habis" : isPending && intent === "buy" ? "Menambahkan…" : "Beli sekarang"}
+          </MButton>
+        </div>
+        <SaveAndShare product={product} />
+      </div>
+
+      <StickyBar className="lg:hidden">
         {phone ? (
           <a
             href={`https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(`Halo, saya tertarik dengan ${product.name}`)}`}
@@ -105,14 +217,14 @@ export function ProductBuyBar({ product }: { product: ProductDetail }) {
         ) : null}
         <MButton
           variant="outline"
-          className="h-[52px] flex-1"
+          className="h-[52px] min-w-0 flex-auto gap-1.5 px-2 text-sm"
           disabled={soldOut}
           onClick={() => openSheet("add")}
         >
           <ShoppingCartIcon className="size-[18px]" />
           Masukkan keranjang
         </MButton>
-        <MButton className="h-[52px] flex-1" disabled={soldOut} onClick={() => openSheet("buy")}>
+        <MButton className="h-[52px] min-w-0 flex-auto px-2 text-sm" disabled={soldOut} onClick={() => openSheet("buy")}>
           {soldOut ? "Stok habis" : "Beli sekarang"}
         </MButton>
       </StickyBar>
@@ -144,29 +256,7 @@ export function ProductBuyBar({ product }: { product: ProductDetail }) {
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-sm font-bold text-ink-900">Cara menerima barang</p>
-              <div className="flex gap-2">
-                {(
-                  [
-                    ["kirim", "Dikirim"],
-                    ["ambil", "Ambil di toko"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={fulfillment === value}
-                    onClick={() => setFulfillment(value)}
-                    className={cn(
-                      "h-[38px] rounded-lg border-[1.5px] px-4 text-sm",
-                      fulfillment === value
-                        ? "border-brand-600 bg-brand-100 font-bold text-brand-700"
-                        : "border-ink-200 bg-white font-medium text-ink-900",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <FulfillmentChoice value={fulfillment} onChange={setFulfillment} />
             </div>
             <div className="flex items-center gap-2">
               <p className="flex-1 text-sm font-bold text-ink-900">Jumlah</p>
@@ -184,7 +274,7 @@ export function ProductBuyBar({ product }: { product: ProductDetail }) {
               loading={isPending}
               disabled={isSessionLoading}
               className={cn(isPending && "bg-brand-700")}
-              onClick={submit}
+              onClick={() => submit(intent)}
             >
               {isPending ? "Menambahkan…" : intent === "buy" ? "Beli sekarang" : "Masukkan keranjang"}
             </MButton>
