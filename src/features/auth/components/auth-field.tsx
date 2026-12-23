@@ -3,6 +3,7 @@
 import { EyeIcon, EyeOffIcon, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { authHintClass, authInputClass, authLabelClass } from "./auth-shell";
 
 type AuthFieldProps = Omit<React.ComponentProps<"input">, "id" | "value" | "onChange"> & {
   id: string;
@@ -33,12 +34,12 @@ export function AuthField({
   const bad = Boolean(error) || Boolean(invalid);
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium text-ink-900">
+      <label htmlFor={id} className={authLabelClass}>
         {label}
       </label>
       <div
         className={cn(
-          "flex h-12 items-center gap-2 rounded-[10px] bg-white px-3",
+          authInputClass,
           bad
             ? "animate-[cjt-shake_.4s_ease-in-out] border-2 border-error"
             : "border-[1.5px] border-ink-200 focus-within:border-2 focus-within:border-brand-600",
@@ -78,7 +79,7 @@ export function AuthField({
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs font-medium text-ink-500">{hint}</p>
+        <p className={authHintClass}>{hint}</p>
       ) : null}
     </div>
   );

@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { SearchIcon, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Area isi halaman admin di desktop: jarak 28px dari tepi, 20px antar bagian. */
@@ -9,6 +9,39 @@ export const panelClass = "lg:rounded-[12px] lg:border lg:border-ink-200 lg:bg-w
 
 /** Tombol aksi di top bar admin, tinggi 42px. */
 export const adminTopActionClass = "h-[42px] px-[18px] text-[15px]";
+
+/** Kolom cari di baris atas daftar versi desktop, misalnya di halaman produk dan kategori. */
+export function AdminListSearch({
+  label,
+  value,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: string;
+  onChange?: (text: string) => void;
+  className?: string;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[10px] border-[1.5px] border-ink-200 bg-white px-3 focus-within:border-brand-600",
+        className,
+      )}
+    >
+      <SearchIcon className="size-[18px] shrink-0 text-ink-500" strokeWidth={2} aria-hidden />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        maxLength={100}
+        value={value}
+        onChange={(e) => onChange?.(e.target.value)}
+        className="min-w-0 flex-1 bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-500"
+      />
+    </label>
+  );
+}
 
 const KPI_TONES = {
   green: { box: "bg-success-soft text-success", hint: "text-success" },

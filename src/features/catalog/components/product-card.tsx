@@ -126,7 +126,7 @@ export function ProductCard({
         />
       </div>
       <div className="flex flex-col gap-1 p-2.5">
-        <h3 className="line-clamp-2 min-h-[2.6em] text-[13px] lg:min-h-[35px] leading-[1.35] font-normal text-ink-900">
+        <h3 className="line-clamp-2 min-h-[2.7em] text-[13px] lg:min-h-[35px] leading-[1.35] font-normal text-ink-900">
           <Link
             href={`/produk/${product.slug}`}
             className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"

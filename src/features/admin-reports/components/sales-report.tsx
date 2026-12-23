@@ -14,6 +14,7 @@ import {
   ReceiptTextIcon,
   WalletIcon,
   XIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { adminContentClass, adminTopActionClass, KpiCard, panelClass } from "@/components/desktop/admin-ui";
@@ -21,7 +22,7 @@ import { AdminHeader, AdminHeaderAction } from "@/components/layout";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -50,6 +51,149 @@ function previous(period: ReportPeriod, mode: ReportMode): { from: Date; to: Dat
 
 export type RankItem = { id: string; name: string; units: number; revenue: number };
 
+const rankListClass = "mt-2 flex flex-col gap-2.5";
+
+function PhoneKpi({
+  icon: Icon,
+  iconClass,
+  label,
+  value,
+  note,
+  noteClass,
+}: {
+  icon: LucideIcon;
+  iconClass: string;
+  label: string;
+  value: React.ReactNode;
+  note: React.ReactNode;
+  noteClass: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border border-ink-200 bg-white p-3">
+      <div className="flex items-center gap-2">
+        <span className={cn("flex size-[34px] items-center justify-center rounded-[10px]", iconClass)}>
+          <Icon className="size-5" strokeWidth={2} />
+        </span>
+        <p className="text-xs font-medium text-ink-500">{label}</p>
+      </div>
+      <p className="text-2xl font-bold text-ink-900">{value}</p>
+      <p className={cn("text-xs font-medium", noteClass)}>{note}</p>
+    </div>
+  );
+}
+
+/** Angka ringkasan laporan. Nilai yang belum ada datanya diisi kerangka oleh pemanggilnya. */
+function ReportKpis({
+  total,
+  delta,
+  falling,
+  count,
+  average,
+  sold,
+  soldHint,
+}: Record<"total" | "delta" | "count" | "average" | "sold" | "soldHint", React.ReactNode> & { falling: boolean }) {
+  return (
+    <>
+      <div className="hidden gap-4 lg:flex">
+        <KpiCard
+          icon={BanknoteIcon}
+          tone="green"
+          label="Total penjualan"
+          value={total}
+          hint={<span className={cn(falling && "text-error")}>{delta}</span>}
+        />
+        <KpiCard icon={ReceiptTextIcon} tone="blue" label="Jumlah transaksi" value={count} hint={average} />
+        <KpiCard icon={PackageIcon} tone="blue" label="Produk terjual" value={sold} hint={soldHint} />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 p-3 lg:hidden">
+        <PhoneKpi
+          icon={WalletIcon}
+          iconClass="bg-success-soft text-success"
+          label="Total penjualan"
+          value={total}
+          note={delta}
+          noteClass={falling ? "text-error" : "text-success"}
+        />
+        <PhoneKpi
+          icon={ReceiptTextIcon}
+          iconClass="bg-brand-100 text-brand-600"
+          label="Jumlah transaksi"
+          value={count}
+          note={average}
+          noteClass="text-brand-600"
+        />
+      </div>
+    </>
+  );
+}
+
+const chartRowClass = "lg:flex lg:items-start lg:gap-4";
+const chartPanelClass = cn(
+  "mx-3 flex flex-col gap-2 rounded-xl lg:rounded-[12px] border border-ink-200 bg-white p-3.5 lg:mx-0 lg:min-w-0 lg:flex-[1.4]",
+  panelClass,
+);
+const chartTitleClass = "text-[15px] leading-[1.35] font-bold text-ink-900 lg:text-[17px]";
+const topProductsClass = cn("hidden min-w-0 flex-1 flex-col gap-1 lg:flex", panelClass);
+const topProductsTitleClass = "text-[17px] leading-[1.35] font-bold text-ink-900";
+const topProductRowClass = "flex items-center gap-2 border-b border-ink-200 py-3 leading-[1.35]";
+
+function TopProductsSkeleton() {
+  return (
+    <div>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className={topProductRowClass}>
+          <SkeletonText className="flex-1 text-sm" bar="w-4/5" />
+          <SkeletonText className="w-[50px] shrink-0 items-end text-[13px]" bar="w-4" />
+          <SkeletonText className="w-[72px] shrink-0 items-end text-sm xl:w-[100px]" bar="w-14" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const kpiValue = <SkeletonText bar="w-20" />;
+const kpiNote = <SkeletonText bar="w-28" />;
+const SKELETON_BARS = ["55%", "80%", "40%", "100%", "65%"];
+
+function ReportSkeleton({ mode }: { mode: ReportMode }) {
+  return (
+    <div role="status" className="contents">
+      <span className="sr-only">Memuat laporan</span>
+      <ReportKpis
+        falling={false}
+        total={kpiValue}
+        delta={kpiNote}
+        count={kpiValue}
+        average={kpiNote}
+        sold={kpiValue}
+        soldHint={kpiNote}
+      />
+      <div className={chartRowClass}>
+        <div className={chartPanelClass}>
+          <p className={chartTitleClass}>{`Penjualan per ${mode === "bulanan" ? "minggu" : "hari"}`}</p>
+          <div className="flex items-end gap-2 lg:gap-4 lg:pt-2.5">
+            {SKELETON_BARS.map((height, i) => (
+              <div key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                <SkeletonText className="hidden text-[11px] leading-[1.35] lg:flex" bar="w-10" />
+                <div className="flex h-[130px] w-full items-end lg:h-[220px]">
+                  <Skeleton className="w-full rounded-b-none" style={{ height }} />
+                </div>
+                {mode === "bulanan" ? <SkeletonText className="text-[11px] lg:hidden" bar="w-8" /> : null}
+                <SkeletonText className="hidden h-4 text-xs leading-[1.35] lg:flex" bar="w-14" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className={topProductsClass}>
+          <p className={topProductsTitleClass}>Produk terlaris</p>
+          <TopProductsSkeleton />
+        </div>
+      </div>
+      <RankCharts loading products={[]} categories={[]} />
+    </div>
+  );
+}
+
 function RankChart({
   title,
   hint,
@@ -71,11 +215,25 @@ function RankChart({
       <h2 className="text-[15px] font-bold text-ink-900">{title}</h2>
       <p className="text-xs text-ink-500">{hint}</p>
       {loading ? (
-        <Skeleton className="mt-2 h-[200px] rounded-lg" />
+        <div className={rankListClass}>
+          {Array.from({ length: 10 }, (_, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <div className="flex h-5 items-center gap-2">
+                <span className="w-5 text-xs font-bold text-ink-500">{i + 1}</span>
+                <SkeletonText className="flex-1 text-sm" bar="w-4/5" />
+                <SkeletonText className="text-xs" bar="w-9" />
+                <SkeletonText className="text-sm" bar="w-14" />
+              </div>
+              <div className="ml-7 h-2">
+                <Skeleton className="h-full rounded-full" style={{ width: `${100 - i * 9}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : items.length === 0 ? (
         <p className="py-4 text-center text-sm text-ink-500">Belum ada penjualan pada periode ini.</p>
       ) : (
-        <ol className="mt-2 flex flex-col gap-2.5">
+        <ol className={rankListClass}>
           {items.slice(0, 10).map((item, i) => (
             <li key={item.id} className="flex flex-col gap-1">
               <div className="flex items-baseline gap-2">
@@ -95,6 +253,37 @@ function RankChart({
         </ol>
       )}
     </section>
+  );
+}
+
+function RankCharts({
+  products,
+  categories,
+  loading,
+}: {
+  products: RankItem[];
+  categories: RankItem[];
+  loading: boolean;
+}) {
+  return (
+    <>
+      <RankChart
+        title="10 produk terlaris"
+        hint="Diurutkan berdasarkan jumlah unit terjual"
+        items={products}
+        valueOf={(i) => i.units}
+        loading={loading}
+        className="mx-3 lg:hidden"
+      />
+      <RankChart
+        title="10 kategori terlaris"
+        hint="Diurutkan berdasarkan nilai penjualan"
+        items={categories}
+        valueOf={(i) => i.revenue}
+        loading={loading}
+        className="m-3 lg:hidden"
+      />
+    </>
   );
 }
 
@@ -316,80 +505,28 @@ export function SalesReport() {
         ) : sales.isError ? (
           <ErrorState description={sales.error.message} onRetry={() => sales.refetch()} />
         ) : sales.isPending ? (
-          <div role="status" aria-label="Memuat laporan">
-            <div className="flex flex-col gap-2.5 p-3 lg:hidden">
-            <div className="grid grid-cols-2 gap-2.5">
-              <Skeleton className="h-[104px] rounded-xl" />
-              <Skeleton className="h-[104px] rounded-xl" />
-            </div>
-            <Skeleton className="h-[200px] rounded-xl" />
-            </div>
-            <div className="hidden flex-col gap-5 lg:flex">
-              <div className="flex gap-4">
-                {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} className="h-[118px] flex-1 rounded-[12px]" />
-                ))}
-              </div>
-              <div className="flex items-start gap-4">
-                <Skeleton className="h-[346px] flex-[1.4] rounded-[12px]" />
-                <Skeleton className="h-[304px] flex-1 rounded-[12px]" />
-              </div>
-            </div>
-          </div>
+          <ReportSkeleton mode={mode} />
         ) : (
           <>
-            <div className="hidden gap-4 lg:flex">
-              <KpiCard
-                icon={BanknoteIcon}
-                tone="green"
-                label="Total penjualan"
-                value={compactRupiah(total)}
-                hint={<span className={cn(delta !== null && delta < 0 && "text-error")}>{deltaText}</span>}
-              />
-              <KpiCard icon={ReceiptTextIcon} tone="blue" label="Jumlah transaksi" value={count} hint={average} />
-              <KpiCard
-                icon={PackageIcon}
-                tone="blue"
-                label="Produk terjual"
-                value={breakdown.data?.sold.units ?? "-"}
-                hint={breakdown.data ? `${breakdown.data.sold.products} jenis produk` : breakdown.isError ? "Gagal dimuat" : "Memuat"}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 p-3 lg:hidden">
-              <div className="flex flex-col gap-1.5 rounded-xl border border-ink-200 bg-white p-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex size-[34px] items-center justify-center rounded-[10px] bg-success-soft">
-                    <WalletIcon className="size-5 text-success" strokeWidth={2} />
-                  </span>
-                  <p className="text-xs font-medium text-ink-500">Total penjualan</p>
-                </div>
-                <p className="text-2xl font-bold text-ink-900">{compactRupiah(total)}</p>
-                <p className={cn("text-xs font-medium", delta !== null && delta < 0 ? "text-error" : "text-success")}>
-                  {deltaText}
-                </p>
-              </div>
-              <div className="flex flex-col gap-1.5 rounded-xl border border-ink-200 bg-white p-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex size-[34px] items-center justify-center rounded-[10px] bg-brand-100">
-                    <ReceiptTextIcon className="size-5 text-brand-600" strokeWidth={2} />
-                  </span>
-                  <p className="text-xs font-medium text-ink-500">Jumlah transaksi</p>
-                </div>
-                <p className="text-2xl font-bold text-ink-900">{count}</p>
-                <p className="text-xs font-medium text-brand-600">
-                  {average}
-                </p>
-              </div>
-            </div>
+            <ReportKpis
+              falling={delta !== null && delta < 0}
+              total={compactRupiah(total)}
+              delta={prevSales.isPending ? kpiNote : deltaText}
+              count={count}
+              average={average}
+              sold={breakdown.data ? breakdown.data.sold.units : breakdown.isError ? "-" : kpiValue}
+              soldHint={
+                breakdown.data
+                  ? `${breakdown.data.sold.products} jenis produk`
+                  : breakdown.isError
+                    ? "Gagal dimuat"
+                    : kpiNote
+              }
+            />
 
-            <div className="lg:flex lg:items-start lg:gap-4">
-              <section
-                className={cn(
-                  "mx-3 flex flex-col gap-2 rounded-xl lg:rounded-[12px] border border-ink-200 bg-white p-3.5 lg:mx-0 lg:min-w-0 lg:flex-[1.4]",
-                  panelClass,
-                )}
-              >
-                <h2 className="text-[15px] leading-[1.35] font-bold text-ink-900 lg:text-[17px]">{chartTitle}</h2>
+            <div className={chartRowClass}>
+              <section className={chartPanelClass}>
+                <h2 className={chartTitleClass}>{chartTitle}</h2>
                 <div
                   className={cn(
                     "flex items-end lg:pt-2.5",
@@ -433,21 +570,18 @@ export function SalesReport() {
                 </div>
               </section>
 
-              <section className={cn("hidden min-w-0 flex-1 flex-col gap-1 lg:flex", panelClass)}>
-                <h2 className="text-[17px] leading-[1.35] font-bold text-ink-900">Produk terlaris</h2>
+              <section className={topProductsClass}>
+                <h2 className={topProductsTitleClass}>Produk terlaris</h2>
                 {breakdown.isError ? (
                   <ErrorState description={breakdown.error.message} onRetry={() => breakdown.refetch()} />
                 ) : breakdown.isPending ? (
-                  <Skeleton className="mt-2 h-[230px] rounded-lg" />
+                  <TopProductsSkeleton />
                 ) : products.length === 0 ? (
                   <p className="py-10 text-center text-sm text-ink-500">Belum ada penjualan pada periode ini.</p>
                 ) : (
                   <ol>
                     {products.slice(0, 5).map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center gap-2 border-b border-ink-200 py-3 leading-[1.35]"
-                      >
+                      <li key={item.id} className={topProductRowClass}>
                         <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium text-ink-900" title={item.name}>
                           {item.name}
                         </span>
@@ -465,22 +599,7 @@ export function SalesReport() {
               </section>
             </div>
 
-            <RankChart
-              title="10 produk terlaris"
-              hint="Diurutkan berdasarkan jumlah unit terjual"
-              items={products}
-              valueOf={(i) => i.units}
-              loading={breakdown.isPending}
-              className="mx-3 lg:hidden"
-            />
-            <RankChart
-              title="10 kategori terlaris"
-              hint="Diurutkan berdasarkan nilai penjualan"
-              items={categories}
-              valueOf={(i) => i.revenue}
-              loading={breakdown.isPending}
-              className="m-3 lg:hidden"
-            />
+            <RankCharts products={products} categories={categories} loading={breakdown.isPending} />
           </>
         )}
       </div>

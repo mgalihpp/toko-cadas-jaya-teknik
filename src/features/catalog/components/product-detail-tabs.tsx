@@ -6,10 +6,10 @@ import { parseWeek, summarizeWeek } from "@/features/admin-settings/hours";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 
-const tabClass =
+export const tabClass =
   "border-b-[3px] border-transparent px-1 pt-3.5 pb-[11px] text-[15px] leading-[1.35] font-medium whitespace-nowrap text-ink-500 outline-none hover:text-brand-700 focus-visible:rounded-t-md focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-brand-600 data-[state=active]:font-bold data-[state=active]:text-brand-700";
 
-const bodyClass = "max-w-[640px] text-[15px] leading-[1.6] whitespace-pre-line text-ink-900";
+export const bodyClass = "max-w-[640px] text-[15px] leading-[1.6] whitespace-pre-line text-ink-900";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (

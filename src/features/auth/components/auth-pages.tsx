@@ -1,10 +1,15 @@
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { safeNextPath } from "../lib";
 import { redirectIfAdmin, redirectIfSignedIn } from "../session";
 import { AdminLoginForm } from "./admin-login-form";
 import { AuthMobileHeader } from "./auth-shell";
+import {
+  AdminLoginSkeleton,
+  ForgotPasswordSkeleton,
+  LoginSkeleton,
+  RegisterSkeleton,
+  ResetPasswordSkeleton,
+} from "./auth-skeletons";
 import { AuthSplit } from "./auth-split";
 import { ForgotPasswordForm } from "./forgot-password-form";
 import { LoginForm } from "./login-form";
@@ -17,7 +22,7 @@ export function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <AuthSplit panel="store" photo>
       <AuthMobileHeader />
-      <Suspense fallback={<FormSkeleton fields={2} />}>
+      <Suspense fallback={<LoginSkeleton />}>
         <LoginGate searchParams={searchParams} />
       </Suspense>
     </AuthSplit>
@@ -28,7 +33,7 @@ export function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <AuthSplit panel="store" photo>
       <AuthMobileHeader />
-      <Suspense fallback={<FormSkeleton fields={4} />}>
+      <Suspense fallback={<RegisterSkeleton />}>
         <RegisterGate searchParams={searchParams} />
       </Suspense>
     </AuthSplit>
@@ -39,7 +44,7 @@ export function ForgotPasswordPage({ searchParams }: { searchParams: SearchParam
   return (
     <AuthSplit panel="store">
       <AuthMobileHeader />
-      <Suspense fallback={<FormSkeleton fields={1} />}>
+      <Suspense fallback={<ForgotPasswordSkeleton />}>
         <ForgotPasswordGate searchParams={searchParams} />
       </Suspense>
     </AuthSplit>
@@ -50,7 +55,7 @@ export function ResetPasswordPage({ searchParams }: { searchParams: SearchParams
   return (
     <AuthSplit panel="store">
       <AuthMobileHeader />
-      <Suspense fallback={<FormSkeleton fields={2} />}>
+      <Suspense fallback={<ResetPasswordSkeleton />}>
         <ResetPasswordGate searchParams={searchParams} />
       </Suspense>
     </AuthSplit>
@@ -60,7 +65,7 @@ export function ResetPasswordPage({ searchParams }: { searchParams: SearchParams
 export function AdminLoginPage() {
   return (
     <AuthSplit panel="admin">
-      <Suspense fallback={<FormSkeleton fields={2} className="hidden lg:flex" />}>
+      <Suspense fallback={<AdminLoginSkeleton />}>
         <AdminLoginGate />
       </Suspense>
     </AuthSplit>
@@ -98,25 +103,4 @@ async function ResetPasswordGate({ searchParams }: { searchParams: SearchParams 
 async function AdminLoginGate() {
   await redirectIfAdmin();
   return <AdminLoginForm />;
-}
-
-function FormSkeleton({ fields, className }: { fields: number; className?: string }) {
-  return (
-    <div
-      role="status"
-      className={cn("flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0", className)}
-      aria-busy="true"
-      aria-label="Memuat formulir"
-    >
-      <Skeleton className="hidden h-10 w-3/5 lg:block" />
-      <Skeleton className="h-11 w-full rounded-xl" />
-      {Array.from({ length: fields }, (_, index) => (
-        <div key={index} className="flex flex-col gap-1.5">
-          <Skeleton className="h-3.5 w-24" />
-          <Skeleton className="h-12 w-full rounded-[10px]" />
-        </div>
-      ))}
-      <Skeleton className="h-[50px] w-full rounded-[10px] lg:h-[52px]" />
-    </div>
-  );
 }

@@ -3,19 +3,22 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ProductImage, type Condition } from "@/features/catalog";
 import { cn } from "@/lib/utils";
+import { HERO_PHOTOS } from "../picks";
 
 export type HeroPhoto = { id: string; name: string; image: string | null; condition: Condition };
 
 type Action = { href: string; label: string };
+/** `photos` bernilai `null` selama fotonya masih dimuat. */
 export type HeroSlide = {
   id: string;
   badge: string;
   title: string;
   text: string;
   actions: [Action, Action];
-} & ({ photos: HeroPhoto[] } | { steps: { title: string; text: string }[] });
+} & ({ photos: HeroPhoto[] | null } | { steps: { title: string; text: string }[] });
 
 const AUTOPLAY_MS = 7000;
 const AUTOPLAY_QUERY = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
@@ -46,7 +49,10 @@ function SlideVisual({ slide }: { slide: HeroSlide }) {
   }
   return (
     <div className="grid grid-cols-2 gap-3">
-      {slide.photos.map((photo) => (
+      {slide.photos
+        ? null
+        : Array.from({ length: HERO_PHOTOS }, (_, i) => <Skeleton key={i} className={cn(tile, "opacity-80")} />)}
+      {slide.photos?.map((photo) => (
         <div
           key={photo.id}
           className={cn(

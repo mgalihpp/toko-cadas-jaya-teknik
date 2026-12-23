@@ -18,6 +18,7 @@ import {
   type PriceBounds,
   type PriceFilter,
 } from "./filter-controls";
+import { FilterDivider, filterPanelClass } from "./filter-panel-frame";
 
 const SLIDER_DELAY_MS = 500;
 const PRICE_ERROR_ID = "filter-harga-error";
@@ -28,14 +29,7 @@ const CONDITION_OPTIONS = [
   { value: "bekas", label: "Bekas" },
 ] as const;
 
-export const filterPanelClass =
-  "hidden w-[306px] shrink-0 flex-col gap-4 rounded-[12px] border border-ink-200 bg-white p-5 lg:flex";
-
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40";
-
-export function FilterDivider() {
-  return <div className="h-px bg-ink-200" aria-hidden />;
-}
 
 function PriceField({
   label,

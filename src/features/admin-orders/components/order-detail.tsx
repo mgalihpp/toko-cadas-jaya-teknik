@@ -8,8 +8,8 @@ import { AdminHeader } from "@/components/layout";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
-import { EmptyState, ErrorState, OrderStatusBadge } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, ErrorState, OrderStatusBadge, TimelineSkeleton } from "@/components/shared";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -29,6 +29,10 @@ type Step = {
 };
 
 const cardClass = cn(panelClass, "lg:rounded-[12px]");
+const columnsClass = "flex flex-1 flex-col lg:flex-none lg:flex-row lg:items-start lg:gap-5 lg:p-7";
+const proofColumnClass = "flex flex-col lg:min-w-0 lg:flex-[1.3]";
+const infoColumnClass = "flex flex-col lg:min-w-0 lg:flex-1 lg:gap-4";
+const stepClass = "pb-4 last:pb-0 lg:pb-[18px] lg:last:pb-[18px]";
 
 function buildSteps(order: Order): Step[] {
   const who = (actor: string | null) =>
@@ -131,11 +135,14 @@ function CashCard({ order }: { order: Order }) {
   );
 }
 
-function ExpectedAmount({ label, amount }: { label: string; amount: number }) {
+/** Tanpa `amount` berarti nominalnya masih dimuat. */
+function ExpectedAmount({ label, amount }: { label: string; amount?: number }) {
   return (
     <div className="flex items-center gap-2">
       <p className="flex-1 text-[13px] text-ink-500 lg:text-sm">{label}</p>
-      <p className="text-[15px] font-bold text-brand-700 lg:text-xl lg:leading-[1.35]">{formatRupiah(amount)}</p>
+      <p className="text-[15px] font-bold text-brand-700 lg:text-xl lg:leading-[1.35]">
+        {amount === undefined ? <SkeletonText bar="w-28" /> : formatRupiah(amount)}
+      </p>
     </div>
   );
 }
@@ -145,6 +152,61 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
     <div className="flex items-center gap-2">
       <p className="w-[110px] shrink-0 text-sm text-ink-500 lg:w-[120px] lg:leading-[1.35]">{label}</p>
       <p className="min-w-0 flex-1 text-sm font-medium text-ink-900 lg:leading-[1.35] lg:break-words">{children}</p>
+    </div>
+  );
+}
+
+/** Kode belum diketahui selama alamat halamannya masih dibaca. */
+export function AdminOrderDetailSkeleton({ code }: { code?: string }) {
+  return (
+    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
+      <AdminHeader
+        title={code ?? "Pesanan"}
+        desktopTitle={code ? `Pesanan ${code}` : "Pesanan"}
+        backHref="/admin/pesanan"
+        right={<Skeleton className="mr-3 h-[19px] w-32 opacity-60" />}
+      />
+      <div role="status" className={columnsClass}>
+        <span className="sr-only">Memuat pesanan</span>
+        <div className={proofColumnClass}>
+          <section className={cn("flex flex-col gap-2.5 bg-white p-3 lg:gap-3.5", cardClass)}>
+            <SkeletonText className="text-[15px] lg:text-[17px] lg:leading-[1.35]" bar="w-32" />
+            <Skeleton className="h-[210px] rounded-xl lg:h-[420px] lg:rounded-[12px]" />
+            <ExpectedAmount label="Nominal diharapkan" />
+          </section>
+          <div className="h-1.5 shrink-0 lg:hidden" />
+        </div>
+        <div className={infoColumnClass}>
+          <div className={cn("flex flex-col lg:gap-2.5", cardClass)}>
+            <div className="hidden items-center gap-2 lg:flex">
+              <SkeletonText className="flex-1 text-[17px] leading-[1.35]" bar="w-56" />
+              <Skeleton className="h-[19px] w-28" />
+            </div>
+            <Section title="Pelanggan">
+              {["Nama", "Telepon", "Pengambilan"].map((label) => (
+                <Info key={label} label={label}>
+                  <SkeletonText bar="w-32" />
+                </Info>
+              ))}
+            </Section>
+            <div aria-hidden className="hidden h-px bg-ink-200 lg:block" />
+            <Section title="Produk">
+              <div className="flex items-center gap-2">
+                <SkeletonText className="flex-1 text-sm lg:leading-[1.35]" bar="w-4/5" />
+                <SkeletonText className="text-sm lg:leading-[1.35]" bar="w-20" />
+              </div>
+              <Skeleton className="h-11 rounded-[10px]" />
+            </Section>
+          </div>
+          <section className={cn("flex flex-col gap-1.5 bg-white p-3", cardClass)}>
+            <h2 className="text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]">Riwayat status</h2>
+            <TimelineSkeleton steps={3} stepClassName={stepClass} />
+          </section>
+          <StickyBar>
+            <Skeleton className="h-[50px] w-full rounded-[10px] lg:h-[52px]" />
+          </StickyBar>
+        </div>
+      </div>
     </div>
   );
 }
@@ -161,19 +223,7 @@ export function AdminOrderDetail({ code }: { code: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelNote, setCancelNote] = useState("");
 
-  if (isPending) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <AdminHeader title={code} desktopTitle={`Pesanan ${code}`} backHref="/admin/pesanan" />
-        <div role="status" className="flex flex-col gap-1.5 lg:grid lg:grid-cols-[1.3fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-4 lg:p-7">
-          <span className="sr-only">Memuat pesanan</span>
-          <Skeleton className="h-64 rounded-none lg:row-span-2 lg:h-[540px] lg:rounded-[12px]" />
-          <Skeleton className="h-32 rounded-none lg:h-[220px] lg:rounded-[12px]" />
-          <Skeleton className="h-32 rounded-none lg:h-[240px] lg:rounded-[12px]" />
-        </div>
-      </div>
-    );
-  }
+  if (isPending) return <AdminOrderDetailSkeleton code={code} />;
   if (isError) {
     const notFound = error.data?.code === "NOT_FOUND";
     return (
@@ -228,8 +278,8 @@ export function AdminOrderDetail({ code }: { code: string }) {
         right={<OrderStatusBadge status={order.status} className="mr-3" />}
       />
 
-      <div className="flex flex-1 flex-col lg:flex-none lg:flex-row lg:items-start lg:gap-5 lg:p-7">
-        <div className="flex flex-col lg:min-w-0 lg:flex-[1.3]">
+      <div className={columnsClass}>
+        <div className={proofColumnClass}>
           {order.paymentMethod === "transfer" ? (
             <>
               <section className={cn("flex flex-col gap-2.5 bg-white p-3 lg:gap-3.5", cardClass)}>
@@ -275,7 +325,7 @@ export function AdminOrderDetail({ code }: { code: string }) {
           )}
         </div>
 
-        <div className="flex flex-col lg:min-w-0 lg:flex-1 lg:gap-4">
+        <div className={infoColumnClass}>
           <div className={cn("flex flex-col lg:gap-2.5", cardClass)}>
             <div className="hidden items-center gap-2 lg:flex">
               <h2 className="min-w-0 flex-1 text-[17px] leading-[1.35] font-bold text-ink-900">Pesanan {order.code}</h2>
@@ -319,7 +369,7 @@ export function AdminOrderDetail({ code }: { code: string }) {
                         ? "bg-brand-600 shadow-[0_0_0_5px_var(--color-brand-100)]"
                         : "bg-ink-300";
                 return (
-                  <li key={step.key} className={cn("relative flex gap-3 pb-4 last:pb-0 lg:pb-[18px] lg:last:pb-[18px]", step.phoneOnly && "lg:hidden")}>
+                  <li key={step.key} className={cn("relative flex gap-3", stepClass, step.phoneOnly && "lg:hidden")}>
                     <span className={cn("z-10 flex size-6 shrink-0 items-center justify-center rounded-full", dot)}>
                       {step.state === "done" ? <CheckIcon className="size-4 text-white" strokeWidth={3} /> : null}
                       {step.state === "failed" ? <XIcon className="size-4 text-white" strokeWidth={3} /> : null}

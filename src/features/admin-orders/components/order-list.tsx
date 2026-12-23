@@ -10,7 +10,7 @@ import { AdminHeader, AdminHeaderAction } from "@/components/layout";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { useSwipe } from "@/components/mobile/use-swipe";
 import { EmptyState, ErrorState, ORDER_STATUS_LABEL, OrderStatusBadge, type OrderStatus } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -51,6 +51,16 @@ const COLUMNS =
   "minmax(104px,1.35fr) minmax(74px,1.4fr) clamp(54px,calc(11.25vw - 72px),90px) minmax(88px,1.1fr) minmax(133px,1.5fr) minmax(46px,1fr) clamp(84px,calc(10vw - 24px),120px)";
 const HEAD = ["Pesanan", "Pelanggan", "Metode", "Total", "Status", "Waktu", <span key="aksi" className="sr-only">Aksi</span>];
 const rowActionClass = "h-[38px] w-full px-2 text-[13px]";
+
+const DESKTOP_PAGE_SIZE = 10;
+
+const tabListClass =
+  "cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white lg:shrink-0 lg:gap-[26px] lg:bg-transparent";
+const tabClass = (active: boolean) =>
+  cn(
+    "flex h-[46px] shrink-0 items-center gap-1.5 border-b-[3px] px-3.5 text-sm whitespace-nowrap lg:h-auto lg:gap-1 lg:px-1 lg:py-3 lg:leading-[1.35]",
+    active ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
+  );
 
 function OrderRowAction({ order }: { order: AdminOrderListItem }) {
   const { advance } = useOrderActions();
@@ -110,7 +120,7 @@ function OrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
 
 export function AdminOrderList() {
   const trpc = useTRPC();
-  const { searchParams, setParams, page, pageSize } = usePagedParams(10);
+  const { searchParams, setParams, page, pageSize } = usePagedParams(DESKTOP_PAGE_SIZE);
   const rawStatus = searchParams.get("status");
   const status = isOrderStatus(rawStatus) ? rawStatus : undefined;
   const q = searchParams.get("q") ?? "";
@@ -186,7 +196,7 @@ export function AdminOrderList() {
         <div
           role="tablist"
           aria-label="Status pesanan"
-          className="cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white lg:shrink-0 lg:gap-[26px] lg:bg-transparent"
+          className={tabListClass}
         >
           {TABS.map((t) => {
             const active = (t.value ?? undefined) === status;
@@ -201,12 +211,12 @@ export function AdminOrderList() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setParams({ status: t.value, page: null })}
-                className={cn(
-                  "flex h-[46px] shrink-0 items-center gap-1.5 border-b-[3px] px-3.5 text-sm whitespace-nowrap lg:h-auto lg:gap-1 lg:px-1 lg:py-3 lg:leading-[1.35]",
-                  active ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
-                )}
+                className={tabClass(active)}
               >
                 {t.label}
+                {t.value === "menunggu_konfirmasi" && awaitingList.isPending ? (
+                  <Skeleton className="h-4 w-[19px] rounded-full" />
+                ) : null}
                 {n > 0 ? (
                   <>
                     <span className="rounded-full bg-accent-yellow px-1.5 text-[11px] font-bold text-ink-900 lg:hidden">{n}</span>
@@ -281,11 +291,11 @@ function OrdersSkeleton() {
     <div role="status">
       <span className="sr-only">Memuat pesanan</span>
       <AdminTable label="Memuat pesanan" columns={COLUMNS} head={HEAD}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+        {Array.from({ length: DESKTOP_PAGE_SIZE }, (_, i) => (
           <AdminRow key={i}>
             {["w-28", "w-24", "w-14", "w-20", "w-28", "w-16"].map((width, cell) => (
               <AdminCell key={cell}>
-                <Skeleton className={cn("h-4 max-w-full", width)} />
+                <SkeletonText bar={cn("max-w-full", width)} />
               </AdminCell>
             ))}
             <AdminCell>
@@ -294,20 +304,50 @@ function OrdersSkeleton() {
           </AdminRow>
         ))}
       </AdminTable>
-      <div className="flex flex-col lg:hidden">
-        {[0, 1, 2, 3].map((i) => (
+      <div className="lg:hidden">
+        {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="flex flex-col gap-2 border-b border-ink-200 bg-white p-3">
             <div className="flex items-center gap-2">
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="ml-auto h-[22px] w-28" />
+              <SkeletonText className="flex-1 text-sm" bar="w-40" />
+              <Skeleton className="h-[19px] w-32" />
             </div>
-            <Skeleton className="h-3 w-40" />
+            <div className="flex items-center gap-1.5">
+              <UserIcon className="size-4 text-ink-500" strokeWidth={1.8} />
+              <SkeletonText className="text-[13px]" bar="w-28" />
+              <SkeletonText className="text-xs" bar="w-16" />
+            </div>
             <div className="flex items-center gap-2">
-              <Skeleton className="h-3 w-28" />
-              <Skeleton className="ml-auto h-4 w-24" />
+              <SkeletonText className="flex-1 text-xs" bar="w-28" />
+              <SkeletonText className="text-base" bar="w-24" />
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** Seluruh halaman pesanan selama filternya belum terbaca. */
+export function AdminOrderListSkeleton() {
+  return (
+    <div className="flex flex-1 flex-col">
+      <AdminHeader
+        title="Pesanan"
+        right={
+          <AdminHeaderAction label="Cari">
+            <SearchIcon className="size-6" strokeWidth={1.8} />
+          </AdminHeaderAction>
+        }
+      />
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        <div className={tabListClass} aria-hidden>
+          {TABS.map((t) => (
+            <span key={t.label} className={tabClass(t.value === null)}>
+              {t.label}
+            </span>
+          ))}
+        </div>
+        <OrdersSkeleton />
       </div>
     </div>
   );

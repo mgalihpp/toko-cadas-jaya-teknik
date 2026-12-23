@@ -11,6 +11,8 @@ import { useIsCustomer } from "@/features/cart";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 
+const gridClass = "lg:grid-cols-3 lg:gap-4 lg:p-0 xl:grid-cols-4";
+
 export function FavoritesPage() {
   const trpc = useTRPC();
   const { session, isPending: sessionPending, isCustomer } = useIsCustomer();
@@ -23,7 +25,7 @@ export function FavoritesPage() {
     <AccountLayout title="Favorit saya" active="favorit">
       <TopBar title="Favorit saya" backHref="/saya" className="lg:hidden" />
       {sessionPending || (isCustomer && isPending) ? (
-        <ProductGridSkeleton count={4} className="lg:grid-cols-3 lg:py-0 xl:grid-cols-4" />
+        <ProductGridSkeleton count={8} className={gridClass} />
       ) : !session || !isCustomer ? (
         <EmptyState
           className={emptyClass}
@@ -61,7 +63,7 @@ export function FavoritesPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 px-3 py-2.5 lg:grid-cols-3 lg:gap-4 lg:p-0 xl:grid-cols-4">
+        <div className={cn("grid grid-cols-2 gap-2.5 px-3 py-2.5", gridClass)}>
           {data.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

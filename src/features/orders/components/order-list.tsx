@@ -10,7 +10,7 @@ import { MButton, MLink } from "@/components/mobile/m-button";
 import { TopBar } from "@/components/mobile/top-bar";
 import { useSwipe } from "@/components/mobile/use-swipe";
 import { EmptyState, OrderStatusBadge } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { AccountLayout, accountCardClass } from "@/features/account";
 import { useIsCustomer } from "@/features/cart";
 import { ProductThumb } from "@/features/cart";
@@ -34,6 +34,8 @@ function reviewHref(order: OrderListItem) {
     ? `/pesanan/${order.code}/ulasan/${pending[0].id}`
     : `/pesanan/${order.code}`;
 }
+
+const cardClass = cn("flex flex-col gap-2.5 border-t border-ink-200 bg-white p-3 lg:gap-3", accountCardClass);
 
 function OrderCard({
   order,
@@ -67,11 +69,7 @@ function OrderCard({
   const small = "h-[38px] px-3.5 text-[13px] lg:h-[42px] lg:px-5 lg:text-sm";
   return (
     <li
-      className={cn(
-        "flex flex-col gap-2.5 border-t border-ink-200 bg-white p-3 lg:relative lg:gap-3",
-        accountCardClass,
-        "lg:hover:border-brand-200",
-      )}
+      className={cn(cardClass, "lg:relative lg:hover:border-brand-200")}
     >
       <div className="flex items-center gap-2 lg:gap-2.5">
         <StoreIcon className="size-[18px] text-brand-600 lg:size-5" strokeWidth={1.8} />
@@ -147,28 +145,70 @@ const emptyClass = cn("lg:px-6 lg:py-14", accountCardClass);
 
 function OrdersSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-2 lg:gap-3.5">
+    <div role="status" className="flex flex-col lg:gap-3.5">
       <span className="sr-only">Memuat riwayat pesanan</span>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className={cn("flex flex-col gap-2.5 bg-white p-3 lg:gap-3", accountCardClass)}>
-          <div className="flex items-center gap-2">
-            <Skeleton className="size-[18px] rounded" />
-            <div className="flex flex-1 flex-col gap-[5px]">
-              <Skeleton className="h-3 w-[120px]" />
-              <Skeleton className="h-2.5 w-[90px]" />
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className={cardClass}>
+          <div className="flex items-center gap-2 lg:gap-2.5">
+            <StoreIcon className="size-[18px] text-brand-600 lg:size-5" strokeWidth={1.8} />
+            <div className="flex min-w-0 flex-1 flex-col gap-px">
+              <p className="text-sm font-bold text-ink-900">Cadas Jaya Teknik</p>
+              <SkeletonText className="text-xs" bar="w-40" />
             </div>
-            <Skeleton className="h-[22px] w-[90px]" />
+            <Skeleton className="h-[19px] w-28" />
           </div>
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-14 rounded-lg lg:size-[72px]" />
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-3 w-4/5" />
-              <Skeleton className="h-3.5 w-2/5" />
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-3.5">
+            <div className="flex items-center gap-2.5 lg:min-w-0 lg:flex-1 lg:gap-3.5">
+              <Skeleton className="size-14 shrink-0 rounded-lg lg:size-[72px] lg:rounded-[10px]" />
+              <div className="flex min-w-0 flex-1 flex-col gap-[3px] lg:gap-1">
+                <SkeletonText className="text-[13px] lg:text-sm lg:leading-[1.35]" bar="w-4/5 lg:w-3/5" />
+                <SkeletonText className="text-sm lg:text-[15px] lg:leading-[1.35]" bar="w-32" />
+              </div>
+            </div>
+            <div className="flex justify-end lg:shrink-0">
+              <Skeleton className="h-[38px] w-24 rounded-[10px] lg:h-[42px] lg:w-28" />
             </div>
           </div>
         </div>
       ))}
     </div>
+  );
+}
+
+const tabListClass =
+  "cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white lg:mb-3.5 lg:gap-3 lg:rounded-t-[12px] lg:px-5 xl:gap-7";
+const tabClass = (active: boolean) =>
+  cn(
+    "h-[46px] shrink-0 border-b-[3px] px-3.5 text-sm whitespace-nowrap lg:h-[50px] lg:px-1",
+    active ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
+  );
+
+/** Tampil sebelum tab dari URL terbaca, jadi belum ada tab yang ditandai aktif. */
+export function OrderHistorySkeleton() {
+  return (
+    <AccountLayout title="Pesanan saya" active="pesanan">
+      <TopBar
+        title="Pesanan saya"
+        backHref="/saya"
+        cart={false}
+        right={
+          <span className="flex size-11 items-center justify-center text-brand-700" aria-hidden>
+            <SearchIcon className="size-6" strokeWidth={1.8} />
+          </span>
+        }
+        className="lg:hidden"
+      />
+      <div className={tabListClass} aria-hidden>
+        {ORDER_TABS.map((t) => (
+          <span key={t.value} className={cn("flex items-center", tabClass(false))}>
+            {t.label}
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-1 flex-col">
+        <OrdersSkeleton />
+      </div>
+    </AccountLayout>
   );
 }
 
@@ -317,7 +357,7 @@ export function OrderHistory() {
       <div
         role="tablist"
         aria-label="Status pesanan"
-        className="cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white lg:mb-3.5 lg:gap-3 lg:rounded-t-[12px] lg:px-5 xl:gap-7"
+        className={tabListClass}
       >
         {ORDER_TABS.map((t) => {
           const active = tab === t.value;
@@ -331,10 +371,7 @@ export function OrderHistory() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(t.value)}
-              className={cn(
-                "h-[46px] shrink-0 border-b-[3px] px-3.5 text-sm whitespace-nowrap lg:h-[50px] lg:px-1",
-                active ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
-              )}
+              className={tabClass(active)}
             >
               {t.label}
             </button>

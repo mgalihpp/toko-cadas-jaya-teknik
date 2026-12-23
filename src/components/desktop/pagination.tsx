@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /** Nomor halaman yang tampil: 1 2 3 4 … 8, dengan jendela mengikuti halaman aktif. */
@@ -63,5 +64,16 @@ export function DesktopPagination({
         ›
       </button>
     </nav>
+  );
+}
+
+/** Tempat tombol halaman selama jumlah halamannya belum diketahui. */
+export function DesktopPaginationSkeleton() {
+  return (
+    <div aria-hidden className="hidden items-center justify-center gap-1.5 lg:flex">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Skeleton key={i} className="size-10 rounded-lg" />
+      ))}
+    </div>
   );
 }

@@ -5,7 +5,7 @@ import { EyeIcon, EyeOffIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { AdminCell, AdminRow, AdminTable } from "@/components/desktop/admin-ui";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductThumb } from "@/features/cart";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -161,26 +161,30 @@ export function ProductTableSkeleton({ rows }: { rows: number }) {
             <Skeleton className="size-5" />
           </AdminCell>
           <AdminCell className="flex items-center gap-3">
-            <Skeleton className="size-[52px] shrink-0 rounded-lg" />
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3 w-4/5" />
-              <Skeleton className="h-2.5 w-1/3" />
+            <Skeleton className="size-[52px] shrink-0" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <SkeletonText bar="w-4/5" />
+              <SkeletonText className="text-xs leading-[1.35]" bar="w-1/3" />
             </div>
           </AdminCell>
           <AdminCell>
-            <Skeleton className="h-5 w-12" />
+            <Skeleton className="h-[19px] w-11 rounded-sm" />
           </AdminCell>
           <AdminCell>
-            <Skeleton className="h-3 w-20 max-w-full" />
+            <SkeletonText bar="w-20" />
           </AdminCell>
           <AdminCell>
-            <Skeleton className="h-3 w-12 max-w-full" />
+            <SkeletonText bar="w-12" />
           </AdminCell>
           <AdminCell>
             <Skeleton className="h-[26px] w-11 rounded-full" />
           </AdminCell>
-          <AdminCell>
-            <Skeleton className="h-6 w-28" />
+          <AdminCell className="flex items-center gap-0.5">
+            {["ubah", "lihat", "hapus"].map((key) => (
+              <span key={key} className={iconButton}>
+                <Skeleton className="size-5" />
+              </span>
+            ))}
           </AdminCell>
         </AdminRow>
       ))}

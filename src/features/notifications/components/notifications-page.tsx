@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { EmptyState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { AccountLayout, accountCardClass } from "@/features/account";
 import { useIsCustomer } from "@/features/cart";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,56 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
 
 const emptyClass = cn("lg:px-6 lg:py-14", accountCardClass);
 
+const GROUPS = [
+  { key: "pesanan", label: "Update pesanan" },
+  { key: "info", label: "Info toko" },
+] as const;
+
+const groupClass = cn("lg:mb-3.5 lg:overflow-hidden", accountCardClass, "lg:p-0");
+const groupTitleClass =
+  "px-3 pt-3.5 pb-1.5 text-[13px] font-bold text-ink-500 first:pt-2.5 lg:border-b lg:border-ink-200 lg:px-5 lg:py-3.5 lg:text-[15px] lg:text-ink-900 lg:first:pt-3.5";
+const rowClass = "flex items-start gap-3 border-b border-ink-200 px-3 py-3.5 lg:px-5";
+
+function MarkAllButton({ onClick, disabled }: { onClick?: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="text-[13px] font-bold text-brand-600 enabled:hover:underline disabled:text-ink-500"
+    >
+      Tandai semua dibaca
+    </button>
+  );
+}
+
+const noop = () => {};
+
+function NotificationsSkeleton() {
+  return (
+    <AccountLayout title="Notifikasi" actions={<MarkAllButton disabled />}>
+      <Header onMarkAll={noop} disabled />
+      <div role="status" className={groupClass}>
+        <span className="sr-only">Memuat notifikasi</span>
+        <div>
+          <p className={groupTitleClass}>{GROUPS[0].label}</p>
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className={cn(rowClass, "bg-white lg:last:border-b-0")}>
+              <Skeleton className="size-[42px] shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <SkeletonText className="text-sm" bar="w-40" />
+                <SkeletonText lines={2} className="text-[13px] lg:hidden" />
+                <SkeletonText className="hidden text-[13px] lg:flex" bar="w-3/5" />
+                <SkeletonText className="text-xs" bar="w-20" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </AccountLayout>
+  );
+}
+
 function Header({ onMarkAll, disabled }: { onMarkAll?: () => void; disabled?: boolean }) {
   return (
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-0.5 border-b border-ink-200 bg-white px-1 lg:hidden">
@@ -68,25 +118,7 @@ export function NotificationsPage() {
   const items = feed.data?.items ?? [];
   const unread = feed.data?.unreadCount ?? 0;
 
-  if (sessionPending || (isCustomer && feed.isPending)) {
-    return (
-      <AccountLayout title="Notifikasi">
-        <Header />
-        <div role="status" className={cn("flex flex-col", accountCardClass, "lg:overflow-hidden lg:p-0")}>
-          <span className="sr-only">Memuat notifikasi</span>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-start gap-3 border-b border-ink-200 bg-white px-3 py-3.5">
-              <Skeleton className="size-[42px] rounded-full" />
-              <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-3.5 w-1/2" />
-                <Skeleton className="h-3 w-4/5" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </AccountLayout>
-    );
-  }
+  if (sessionPending || (isCustomer && feed.isPending)) return <NotificationsSkeleton />;
 
   if (!session || !isCustomer) {
     return (
@@ -128,24 +160,11 @@ export function NotificationsPage() {
 
   const markAllRead = () => markAll.mutate();
   const markDisabled = unread === 0 || markAll.isPending;
-  const groups = [
-    { key: "pesanan", label: "Update pesanan" },
-    { key: "info", label: "Info toko" },
-  ] as const;
 
   return (
     <AccountLayout
       title="Notifikasi"
-      actions={
-        <button
-          type="button"
-          onClick={markAllRead}
-          disabled={markDisabled}
-          className="text-[13px] font-bold text-brand-600 enabled:hover:underline disabled:text-ink-500"
-        >
-          Tandai semua dibaca
-        </button>
-      }
+      actions={<MarkAllButton onClick={markAllRead} disabled={markDisabled} />}
     >
       <Header onMarkAll={markAllRead} disabled={markDisabled} />
       {items.length === 0 ? (
@@ -156,12 +175,12 @@ export function NotificationsPage() {
           description="Kabar pembayaran, pesanan, dan info toko akan muncul di sini."
         />
       ) : (
-        groups.map((group) => {
+        GROUPS.map((group) => {
           const rows = items.filter((i) => i.group === group.key);
           if (rows.length === 0) return null;
           return (
-            <section key={group.key} className={cn("lg:mb-3.5 lg:overflow-hidden", accountCardClass, "lg:p-0")}>
-              <h2 className="px-3 pt-3.5 pb-1.5 text-[13px] font-bold text-ink-500 first:pt-2.5 lg:border-b lg:border-ink-200 lg:px-5 lg:py-3.5 lg:text-[15px] lg:text-ink-900 lg:first:pt-3.5">{group.label}</h2>
+            <section key={group.key} className={groupClass}>
+              <h2 className={groupTitleClass}>{group.label}</h2>
               <ul>
                 {rows.map((item) => {
                   const { icon: Icon, tone } = ICONS[item.title] ?? ICONS["Pesanan diproses"];
@@ -170,7 +189,8 @@ export function NotificationsPage() {
                       <Link
                         href={item.href}
                         className={cn(
-                          "flex items-start gap-3 border-b border-ink-200 px-3 py-3.5 lg:px-5 lg:hover:bg-ink-50",
+                          rowClass,
+                          "lg:hover:bg-ink-50",
                           item.unread ? "bg-brand-50" : "bg-white",
                         )}
                       >

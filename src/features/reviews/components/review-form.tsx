@@ -11,20 +11,20 @@ import { MButton, MLink } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { EmptyState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductThumb } from "@/features/cart";
 import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { useCreateReview } from "../hooks/use-reviews";
 import { RATING_LABEL, REVIEW_TEXT_MAX, type ReviewPhotoInput, reviewInput } from "../schemas";
-import { ReviewPhotosField } from "./review-photos-field";
+import { ReviewPhotosField, ReviewPhotosSkeleton } from "./review-photos-field";
 
-function Header({ code }: { code: string }) {
+function Header({ code }: { code?: string }) {
   return (
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-0.5 border-b border-ink-200 bg-white px-1">
       <Link
-        href={`/pesanan/${code}`}
+        href={code ? `/pesanan/${code}` : "/pesanan"}
         aria-label="Tutup"
         className="flex size-11 shrink-0 items-center justify-center rounded-full text-brand-700"
       >
@@ -41,6 +41,60 @@ function validate(orderItemId: string, rating: number, comment: string) {
   const issue = (field: "rating" | "comment") =>
     result.error.issues.find((i) => i.path[0] === field)?.message ?? null;
   return { valid: false, rating: issue("rating"), comment: issue("comment") };
+}
+
+function PublishNote() {
+  return (
+    <div className="flex items-start gap-2">
+      <InfoIcon className="mt-0.5 size-4 shrink-0 text-ink-500" strokeWidth={2} />
+      <p className="text-xs leading-normal text-ink-500">
+        Ulasan dan foto langsung tampil di halaman produk dengan nama yang disamarkan. Satu produk dalam pesanan hanya
+        bisa diulas satu kali.
+      </p>
+    </div>
+  );
+}
+
+const optional = <span className="font-normal text-ink-500">(opsional)</span>;
+
+/** Hanya untuk HP. Di desktop form ini modal di atas detail pesanan yang punya kerangkanya sendiri. */
+export function ReviewFormSkeleton({ code }: { code?: string }) {
+  return (
+    <div role="status" className="flex flex-1 flex-col bg-white lg:hidden">
+      <span className="sr-only">Memuat form ulasan</span>
+      <Header code={code} />
+      <div className="flex flex-col gap-[18px] px-4 pt-3 pb-[100px]">
+        <div className="flex items-center gap-3 rounded-[10px] bg-ink-50 p-2.5">
+          <Skeleton className="size-12 shrink-0 rounded-lg" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <SkeletonText className="text-sm" bar="w-11/12" />
+            <SkeletonText className="text-xs" bar="w-40" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-bold text-ink-900">Beri nilai produk</p>
+          <div className="flex items-center justify-center gap-0.5" aria-hidden>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <span key={n} className="flex size-12 items-center justify-center">
+                <StarIcon className="size-10 fill-star-empty text-star-empty" strokeWidth={0} />
+              </span>
+            ))}
+          </div>
+          <p className="text-center text-sm font-medium text-ink-500">Pilih jumlah bintang</p>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-bold text-ink-900">Komentar {optional}</p>
+          <Skeleton className="h-[132px] rounded-[10px]" />
+          <p className="text-right text-xs font-medium text-ink-500">0/{REVIEW_TEXT_MAX}</p>
+        </div>
+        <ReviewPhotosSkeleton />
+        <PublishNote />
+      </div>
+      <StickyBar>
+        <Skeleton className="h-[52px] flex-1 rounded-[10px]" />
+      </StickyBar>
+    </div>
+  );
 }
 
 /** Alasan ulasan pasti ditolak server, supaya di desktop langsung terlihat tanpa mengisi form dulu. */
@@ -74,19 +128,7 @@ export function ReviewForm({ code, itemId, onClose }: { code: string; itemId: st
 
   const close = onClose ?? (() => router.replace(`/pesanan/${code}`));
 
-  if (order.isPending) {
-    if (isDesktop) return null;
-    return (
-      <div className="flex flex-1 flex-col lg:hidden">
-        <Header code={code} />
-        <div role="status" className="flex flex-col gap-4 px-4 pt-3">
-          <Skeleton className="h-[68px] rounded-[10px]" />
-          <Skeleton className="h-24 rounded-[10px]" />
-          <Skeleton className="h-36 rounded-[10px]" />
-        </div>
-      </div>
-    );
-  }
+  if (order.isPending) return isDesktop ? null : <ReviewFormSkeleton code={code} />;
 
   const item = order.data?.items.find((i) => i.id === itemId);
   if (!order.data || !item) {
@@ -223,7 +265,7 @@ export function ReviewForm({ code, itemId, onClose }: { code: string; itemId: st
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="komentar" className="text-sm font-bold text-ink-900">
-          Komentar <span className="font-normal text-ink-500">(opsional)</span>
+          Komentar {optional}
         </label>
         <textarea
           id="komentar"
@@ -254,13 +296,7 @@ export function ReviewForm({ code, itemId, onClose }: { code: string; itemId: st
 
       <ReviewPhotosField photos={photos} onChange={setPhotos} onUploadingChange={setUploading} />
 
-      <div className="flex items-start gap-2">
-        <InfoIcon className="mt-0.5 size-4 shrink-0 text-ink-500" strokeWidth={2} />
-        <p className="text-xs leading-normal text-ink-500">
-          Ulasan dan foto langsung tampil di halaman produk dengan nama yang disamarkan. Satu produk dalam pesanan
-          hanya bisa diulas satu kali.
-        </p>
-      </div>
+      <PublishNote />
     </>
   );
 

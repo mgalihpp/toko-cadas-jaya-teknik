@@ -2,6 +2,7 @@
 
 import { StoreIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductBadge } from "@/features/catalog";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,7 @@ import { CartNotice, Checkbox, ProductThumb, QuantityStepper } from "./cart-item
 
 const columns =
   "grid items-center gap-2.5 px-5 grid-cols-[20px_64px_minmax(0,1fr)_92px_100px_104px_36px] xl:gap-4 xl:grid-cols-[30px_88px_minmax(0,1fr)_120px_120px_130px_40px]";
+const rowClass = "border-b border-ink-200 py-[18px] last:border-b-0";
 const checkboxClass = "size-5 rounded-[5px]";
 
 /** Tabel keranjang khusus desktop. Daftar HP ada di CartItemRow. */
@@ -24,6 +26,34 @@ export function CartTable({
   selection: ReturnType<typeof useCartSelection>;
   fulfillmentLabel: string;
 }) {
+  return (
+    <CartTableFrame
+      selectAll={
+        <>
+          <Checkbox
+            checked={selection.allSelected}
+            onChange={() => selection.setAll(!selection.allSelected)}
+            label="Pilih semua"
+            className={checkboxClass}
+          />
+          <span className="whitespace-nowrap">Semua ({items.length})</span>
+        </>
+      }
+    >
+      {items.map((item) => (
+        <CartTableRow
+          key={item.id}
+          item={item}
+          selected={selection.isSelected(item.id)}
+          onToggle={() => selection.toggle(item.id)}
+          fulfillmentLabel={fulfillmentLabel}
+        />
+      ))}
+    </CartTableFrame>
+  );
+}
+
+function CartTableFrame({ selectAll, children }: { selectAll: React.ReactNode; children: React.ReactNode }) {
   return (
     <div
       role="table"
@@ -38,13 +68,7 @@ export function CartTable({
         )}
       >
         <div role="columnheader" className="col-span-2 flex items-center gap-2.5 text-sm text-ink-900">
-          <Checkbox
-            checked={selection.allSelected}
-            onChange={() => selection.setAll(!selection.allSelected)}
-            label="Pilih semua"
-            className={checkboxClass}
-          />
-          <span className="whitespace-nowrap">Semua ({items.length})</span>
+          {selectAll}
         </div>
         <span role="columnheader">Produk</span>
         <span role="columnheader" className="text-right">
@@ -64,15 +88,7 @@ export function CartTable({
         <StoreIcon className="size-5 text-brand-700" strokeWidth={1.8} />
         <p className="text-[15px] font-bold text-ink-900">Cadas Jaya Teknik</p>
       </div>
-      {items.map((item) => (
-        <CartTableRow
-          key={item.id}
-          item={item}
-          selected={selection.isSelected(item.id)}
-          onToggle={() => selection.toggle(item.id)}
-          fulfillmentLabel={fulfillmentLabel}
-        />
-      ))}
+      {children}
     </div>
   );
 }
@@ -93,7 +109,7 @@ function CartTableRow({
   return (
     <div
       role="row"
-      className={cn(columns, "border-b border-ink-200 py-[18px] last:border-b-0", row.busy && "opacity-60")}
+      className={cn(columns, rowClass, row.busy && "opacity-60")}
     >
       <div role="cell" className="flex">
         <Checkbox
@@ -149,5 +165,36 @@ function CartTableRow({
         </button>
       </div>
     </div>
+  );
+}
+
+export function CartTableSkeleton({ rows }: { rows: number }) {
+  return (
+    <CartTableFrame
+      selectAll={
+        <>
+          <Skeleton className={checkboxClass} />
+          <span className="whitespace-nowrap">Semua</span>
+        </>
+      }
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} role="row" className={cn(columns, rowClass)}>
+          <Skeleton className={checkboxClass} />
+          <Skeleton className="size-16 rounded-[10px] xl:size-[88px]" />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <SkeletonText className="text-[15px]" bar="w-4/5" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-[19px] w-11" />
+              <SkeletonText className="text-xs" bar="w-20" />
+            </div>
+          </div>
+          <SkeletonText className="items-end text-[15px]" bar="w-20" />
+          <Skeleton className="mx-auto h-9 w-[99px] rounded-lg" />
+          <SkeletonText className="items-end text-base" bar="w-24" />
+          <Skeleton className="size-9 rounded-full xl:size-10" />
+        </div>
+      ))}
+    </CartTableFrame>
   );
 }

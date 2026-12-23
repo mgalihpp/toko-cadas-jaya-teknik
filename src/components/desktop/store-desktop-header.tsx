@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getStoreSettings } from "@/features/home/data";
 import { whatsAppLink } from "@/lib/whatsapp";
-import { StoreDesktopBar } from "./store-desktop-bar";
+import { StoreDesktopBar, StoreDesktopBarSkeleton } from "./store-desktop-bar";
 
 const container = "mx-auto w-full max-w-[1200px] px-6 xl:px-0";
 
@@ -32,12 +32,12 @@ export function StoreDesktopHeader() {
           <Link href="/kontak" className="hover:text-white hover:underline">
             Kontak dan lokasi
           </Link>
-          <Suspense fallback={null}>
+          <Suspense fallback={<span className="invisible">Bantuan</span>}>
             <HelpLink />
           </Suspense>
         </div>
       </div>
-      <Suspense fallback={<div className="h-20 bg-gradient-to-b from-brand-700 to-brand-600" />}>
+      <Suspense fallback={<StoreDesktopBarSkeleton />}>
         <StoreDesktopBar />
       </Suspense>
     </header>

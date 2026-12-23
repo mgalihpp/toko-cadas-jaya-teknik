@@ -281,7 +281,7 @@ export function CatalogView({ filters }: { filters: CatalogFilters }) {
             <div className="hidden lg:block" role="status">
               <span className="sr-only">Memuat produk</span>
               {filtered || hasActiveFilters(current) ? <ChipRowSkeleton /> : null}
-              <ProductGridSkeleton count={8} className="lg:pt-3.5 lg:pb-0" />
+              <ProductGridSkeleton count={CATALOG_PAGE_SIZE} className="lg:pt-3.5 lg:pb-0" />
             </div>
           ) : null}
 

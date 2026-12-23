@@ -18,7 +18,7 @@ import { AdminCell, adminContentClass, AdminRow, AdminTable, KpiCard, type KpiTo
 import { AdminBellButton, AdminHeader } from "@/components/layout";
 import { MLink } from "@/components/mobile/m-button";
 import { ErrorState, OrderStatusBadge } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductThumb } from "@/features/cart";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -60,8 +60,16 @@ type KpiItem = {
   tone: KpiTone;
   label: string;
   value: ReactNode;
-  note: string;
+  note: ReactNode;
 };
+
+/** Bagian kartu angka yang tidak bergantung data, dipakai juga oleh kerangkanya. */
+const KPI = {
+  newOrders: { icon: ReceiptTextIcon, tone: "blue", label: "Pesanan baru" },
+  awaiting: { icon: ClockIcon, tone: "yellow", label: "Menunggu konfirmasi", note: "Cek bukti transfer" },
+  lowStock: { icon: TriangleAlertIcon, tone: "red", label: "Stok menipis", note: "Sisa 2 unit atau kurang" },
+  sales: { icon: WalletIcon, desktopIcon: BanknoteIcon, tone: "green", label: "Penjualan hari ini" },
+} satisfies Record<string, Omit<KpiItem, "value" | "note"> & { note?: string }>;
 
 const PHONE_KPI_TONES: Record<KpiTone, { box: string; note: string }> = {
   blue: { box: "bg-brand-100 text-brand-600", note: "text-brand-600" },
@@ -86,7 +94,29 @@ function PhoneKpi({ icon: Icon, tone, label, value, note }: KpiItem) {
   );
 }
 
-const desktopKpiGrid = "hidden gap-4 lg:grid lg:grid-cols-2 xl:grid-cols-4";
+function KpiGrid({ items }: { items: KpiItem[] }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2.5 p-3 lg:hidden">
+        {items.map((kpi) => (
+          <PhoneKpi key={kpi.label} {...kpi} />
+        ))}
+      </div>
+      <div className="hidden gap-4 lg:grid lg:grid-cols-2 xl:grid-cols-4">
+        {items.map((kpi) => (
+          <KpiCard
+            key={kpi.label}
+            icon={kpi.desktopIcon ?? kpi.icon}
+            tone={kpi.tone}
+            label={kpi.label}
+            value={kpi.value}
+            hint={kpi.note}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
 
 function Card({
   title,
@@ -210,74 +240,37 @@ export function AdminDashboard() {
 
   const kpis: KpiItem[] = [
     {
-      icon: ReceiptTextIcon,
-      tone: "blue",
-      label: "Pesanan baru",
+      ...KPI.newOrders,
       value: d.newToday,
       note: delta === 0 ? "Sama seperti kemarin" : `${delta > 0 ? "+" : ""}${delta} dari kemarin`,
     },
-    {
-      icon: ClockIcon,
-      tone: "yellow",
-      label: "Menunggu konfirmasi",
-      value: d.awaitingConfirmation,
-      note: "Cek bukti transfer",
-    },
-    {
-      icon: TriangleAlertIcon,
-      tone: "red",
-      label: "Stok menipis",
-      value: d.lowStock.length,
-      note: "Sisa 2 unit atau kurang",
-    },
-    {
-      icon: WalletIcon,
-      desktopIcon: BanknoteIcon,
-      tone: "green",
-      label: "Penjualan hari ini",
-      value: compactRupiah(d.salesToday.total),
-      note: `${d.salesToday.transactions} transaksi`,
-    },
+    { ...KPI.awaiting, value: d.awaitingConfirmation },
+    { ...KPI.lowStock, value: d.lowStock.length },
+    { ...KPI.sales, value: compactRupiah(d.salesToday.total), note: `${d.salesToday.transactions} transaksi` },
   ];
 
   return (
-    <div className="flex flex-1 flex-col pb-3 lg:pb-0">
+    <div className={pageClass}>
       {header}
       <div className={adminContentClass}>
-        <div className="grid grid-cols-2 gap-2.5 p-3 lg:hidden">
-          {kpis.map((kpi) => (
-            <PhoneKpi key={kpi.label} {...kpi} />
-          ))}
-        </div>
-        <div className={desktopKpiGrid}>
-          {kpis.map((kpi) => (
-            <KpiCard
-              key={kpi.label}
-              icon={kpi.desktopIcon ?? kpi.icon}
-              tone={kpi.tone}
-              label={kpi.label}
-              value={kpi.value}
-              hint={kpi.note}
-            />
-          ))}
-        </div>
+        <KpiGrid items={kpis} />
 
-        <div className="lg:flex lg:items-start lg:gap-4">
+        <div className={middleRowClass}>
         <Card
           title="Penjualan 7 hari"
           className="lg:flex-[2]"
           action={
-            <span className="rounded-md bg-success-soft px-2 py-[3px] text-[11px] font-bold text-success lg:rounded-sm lg:leading-[1.2]">
+            <span className={cn(chipClass, "bg-success-soft text-success")}>
               <span className="hidden lg:inline">Total </span>
               {compactRupiah(chart.sum)}
             </span>
           }
         >
-          <div className="flex items-end gap-2 pt-2 lg:gap-4 lg:pt-2.5">
+          <div className={chartClass}>
             {chart.points.map((p, i) => (
               <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
                 <p className="hidden text-[11px] leading-[1.35] font-medium text-ink-500 lg:block">{compactRupiah(p.total)}</p>
-                <div className="flex h-[120px] w-full items-end lg:h-[220px]" title={formatRupiah(p.total)}>
+                <div className={barClass} title={formatRupiah(p.total)}>
                   <div
                     className={cn("w-full rounded-t-md", i === chart.points.length - 1 ? "bg-brand-600" : "bg-brand-200")}
                     style={{ height: `${Math.max(2, (p.total / chart.max) * 100)}%` }}
@@ -292,11 +285,7 @@ export function AdminDashboard() {
         <Card
           title="Perlu tindakan"
           className="lg:hidden"
-          action={
-            <Link href="/admin/pesanan" className="text-[13px] font-bold text-brand-600">
-              Semua
-            </Link>
-          }
+          action={allOrdersLink}
         >
           {actionRows.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-500">Tidak ada yang perlu ditindaklanjuti.</p>
@@ -304,7 +293,7 @@ export function AdminDashboard() {
             <ul>
               {actionRows.map((row) => (
                 <li key={`${row.key}-${row.text}`} className="border-b border-ink-200 last:border-b-0">
-                  <Link href={`/admin/pesanan/${row.code}`} className="flex items-center gap-2.5 py-3">
+                  <Link href={`/admin/pesanan/${row.code}`} className={actionRowClass}>
                     <span className={cn("flex size-[42px] shrink-0 items-center justify-center rounded-xl", row.tone)}>
                       {row.icon}
                     </span>
@@ -325,21 +314,17 @@ export function AdminDashboard() {
         <Card
           title="Stok menipis"
           className="lg:flex-1 lg:gap-1.5"
-          action={
-            <Link href="/admin/stok" className="text-[13px] font-bold text-brand-600">
-              Kelola stok
-            </Link>
-          }
+          action={stockLink}
         >
           {d.lowStock.length === 0 ? (
             <p className="py-4 text-center text-sm text-ink-500">Semua stok aman.</p>
           ) : (
-            <ul className="lg:flex lg:flex-col lg:gap-1.5">
+            <ul className={stockListClass}>
               {d.lowStock.slice(0, 5).map((p) => (
-                <li key={p.id} className="flex items-center gap-2.5 py-1.5 lg:nth-5:hidden">
+                <li key={p.id} className={stockRowClass}>
                   <ProductThumb src={p.image} alt="" className="size-11 lg:rounded-md" />
                   <p className="line-clamp-2 flex-1 text-[13px] lg:line-clamp-1 font-medium text-ink-900">{p.name}</p>
-                  <span className="rounded-md bg-error-soft px-2 py-[3px] text-[11px] font-bold whitespace-nowrap text-error lg:rounded-sm lg:leading-[1.2]">
+                  <span className={cn(chipClass, "bg-error-soft whitespace-nowrap text-error")}>
                     {p.available <= 0 ? "Habis" : `Sisa ${p.available}`}
                   </span>
                 </li>
@@ -350,8 +335,8 @@ export function AdminDashboard() {
 
         </div>
 
-        <section aria-labelledby="needs-action" className="hidden lg:flex lg:flex-col lg:gap-3">
-          <h2 id="needs-action" className="text-lg leading-[1.35] font-bold text-ink-900">
+        <section aria-labelledby="needs-action" className={desktopActionsClass}>
+          <h2 id="needs-action" className={desktopActionsTitle}>
             Perlu tindakan
           </h2>
           {actionRows.length === 0 ? (
@@ -359,19 +344,7 @@ export function AdminDashboard() {
               Tidak ada yang perlu ditindaklanjuti.
             </p>
           ) : (
-            <AdminTable
-              label="Pesanan yang perlu tindakan"
-              columns="minmax(176px,1.2fr) 1.4fr 1fr 1.4fr 140px"
-              head={[
-                "Pesanan",
-                "Pelanggan",
-                "Total",
-                "Status",
-                <span key="action" className="sr-only">
-                  Tindakan
-                </span>,
-              ]}
-            >
+            <AdminTable label="Pesanan yang perlu tindakan" columns={ACTION_COLUMNS} head={ACTION_HEAD}>
               {actionRows.map((row) => {
                 const needsProof = row.status === "menunggu_konfirmasi";
                 return (
@@ -406,7 +379,7 @@ export function AdminDashboard() {
           ) : (
             <ul>
               {d.latestSales.map((o) => (
-                <li key={o.code} className="flex items-center gap-2 border-b border-ink-200 py-2.5 last:border-b-0">
+                <li key={o.code} className={saleRowClass}>
                   <div className="flex min-w-0 flex-1 flex-col gap-px">
                     <p className="truncate text-sm font-medium text-ink-900">
                       {o.code} · {o.recipientName}
@@ -429,66 +402,148 @@ export function AdminDashboard() {
   );
 }
 
-const skeletonPanel = "flex flex-col gap-3.5 rounded-[12px] border border-ink-200 bg-white p-5";
+const pageClass = "flex flex-1 flex-col pb-3 lg:pb-0";
+const middleRowClass = "lg:flex lg:items-start lg:gap-4";
+const chipClass = "rounded-md px-2 py-[3px] text-[11px] font-bold lg:rounded-sm lg:leading-[1.2]";
+const chartClass = "flex items-end gap-2 pt-2 lg:gap-4 lg:pt-2.5";
+const barClass = "flex h-[120px] w-full items-end lg:h-[220px]";
+const actionRowClass = "flex items-center gap-2.5 py-3";
+const stockListClass = "lg:flex lg:flex-col lg:gap-1.5";
+const stockRowClass = "flex items-center gap-2.5 py-1.5 lg:nth-5:hidden";
+const saleRowClass = "flex items-center gap-2 border-b border-ink-200 py-2.5 last:border-b-0";
+const desktopActionsClass = "hidden lg:flex lg:flex-col lg:gap-3";
+const desktopActionsTitle = "text-lg leading-[1.35] font-bold text-ink-900";
+
+const ACTION_COLUMNS = "minmax(176px,1.2fr) 1.4fr 1fr 1.4fr 140px";
+const ACTION_HEAD = [
+  "Pesanan",
+  "Pelanggan",
+  "Total",
+  "Status",
+  <span key="action" className="sr-only">
+    Tindakan
+  </span>,
+];
+
+const allOrdersLink = (
+  <Link href="/admin/pesanan" className="text-[13px] font-bold text-brand-600">
+    Semua
+  </Link>
+);
+const stockLink = (
+  <Link href="/admin/stok" className="text-[13px] font-bold text-brand-600">
+    Kelola stok
+  </Link>
+);
+
+const SKELETON_BARS = ["45%", "70%", "35%", "85%", "55%", "65%", "100%"];
+const SKELETON_ROWS = [0, 1, 2, 3, 4];
 
 function DashboardSkeleton({ header }: { header: ReactNode }) {
+  const value = <SkeletonText bar="w-14" />;
+  const note = <SkeletonText bar="w-24" />;
+  const kpis: KpiItem[] = Object.values(KPI).map((kpi) => ({ note, ...kpi, value }));
   return (
-    <div role="status" className="flex flex-1 flex-col">
+    <div role="status" className={pageClass}>
       <span className="sr-only">Memuat dasbor</span>
       {header}
-      <div className="lg:hidden">
-        <div className="grid grid-cols-2 gap-2.5 p-3">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[104px] rounded-xl" />
-          ))}
-        </div>
-        <Skeleton className="mx-3 mb-3 h-[190px] rounded-xl" />
-        <Skeleton className="mx-3 mb-3 h-[210px] rounded-xl" />
-      </div>
-      <div className={cn("hidden", adminContentClass)}>
-        <div className={desktopKpiGrid}>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-4 rounded-[12px] border border-ink-200 bg-white p-5">
-              <Skeleton className="size-[52px] shrink-0 rounded-[14px]" />
-              <div className="flex min-w-0 flex-col gap-2">
-                <Skeleton className="h-3 w-[90px]" />
-                <Skeleton className="h-[26px] w-[70px]" />
-                <Skeleton className="h-3 w-[110px] max-w-full" />
-              </div>
+      <div className={adminContentClass}>
+        <KpiGrid items={kpis} />
+
+        <div className={middleRowClass}>
+          <Card
+            title="Penjualan 7 hari"
+            className="lg:flex-[2]"
+            action={
+              <span className={cn(chipClass, "bg-success-soft")}>
+                <SkeletonText bar="w-12 lg:w-20" />
+              </span>
+            }
+          >
+            <div className={chartClass}>
+              {SKELETON_BARS.map((height, i) => (
+                <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
+                  <SkeletonText className="hidden text-[11px] leading-[1.35] lg:flex" bar="w-10" />
+                  <div className={barClass}>
+                    <Skeleton className="w-full rounded-b-none" style={{ height }} />
+                  </div>
+                  <SkeletonText className="text-[11px] lg:text-xs lg:leading-[1.35]" bar="w-6" />
+                </div>
+              ))}
             </div>
-          ))}
+          </Card>
+
+          <Card title="Perlu tindakan" className="lg:hidden" action={allOrdersLink}>
+            <div>
+              {SKELETON_ROWS.map((i) => (
+                <div key={i} className="border-b border-ink-200 last:border-b-0">
+                  <div className={actionRowClass}>
+                    <Skeleton className="size-[42px] shrink-0 rounded-xl" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <SkeletonText className="text-sm" bar="w-4/5" />
+                      <SkeletonText className="text-xs" bar="w-1/2" />
+                    </div>
+                    <SkeletonText className="text-xs" bar="w-10" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card title="Stok menipis" className="lg:flex-1 lg:gap-1.5" action={stockLink}>
+            <div className={stockListClass}>
+              {SKELETON_ROWS.map((i) => (
+                <div key={i} className={stockRowClass}>
+                  <Skeleton className="size-11 shrink-0 rounded-lg lg:rounded-md" />
+                  <SkeletonText className="flex-1 text-[13px]" bar="w-4/5" />
+                  <Skeleton className="h-[19px] w-12" />
+                </div>
+              ))}
+            </div>
+          </Card>
         </div>
-        <div className="flex items-center gap-4">
-          <div className={cn(skeletonPanel, "min-w-0 flex-[2]")}>
-            <Skeleton className="h-[18px] w-[180px]" />
-            <Skeleton className="h-60 rounded-[10px]" />
-          </div>
-          <div className={cn(skeletonPanel, "min-w-0 flex-1")}>
-            <Skeleton className="h-[18px] w-[140px]" />
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3">
-                <Skeleton className="size-11 shrink-0 rounded-[10px]" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-3 w-4/5" />
-                  <Skeleton className="h-2.5 w-1/2" />
+
+        <div className={desktopActionsClass}>
+          <h2 className={desktopActionsTitle}>Perlu tindakan</h2>
+          <AdminTable label="Memuat pesanan yang perlu tindakan" columns={ACTION_COLUMNS} head={ACTION_HEAD}>
+            {SKELETON_ROWS.map((i) => (
+              <AdminRow key={i}>
+                <AdminCell>
+                  <SkeletonText bar="w-32" />
+                </AdminCell>
+                <AdminCell>
+                  <SkeletonText bar="w-28" />
+                </AdminCell>
+                <AdminCell>
+                  <SkeletonText bar="w-24" />
+                </AdminCell>
+                <AdminCell>
+                  <Skeleton className="h-[19px] w-32" />
+                </AdminCell>
+                <AdminCell>
+                  <Skeleton className="h-[38px] rounded-[10px]" />
+                </AdminCell>
+              </AdminRow>
+            ))}
+          </AdminTable>
+        </div>
+
+        <Card title="Penjualan terbaru" className="lg:hidden">
+          <div>
+            {SKELETON_ROWS.map((i) => (
+              <div key={i} className={saleRowClass}>
+                <div className="flex min-w-0 flex-1 flex-col gap-px">
+                  <SkeletonText className="text-sm" bar="w-4/5" />
+                  <SkeletonText className="text-xs" bar="w-24" />
+                </div>
+                <div className="flex flex-col items-end gap-[3px]">
+                  <SkeletonText className="text-sm" bar="w-20" />
+                  <Skeleton className="h-[19px] w-16" />
                 </div>
               </div>
             ))}
           </div>
-        </div>
-        <div className={skeletonPanel}>
-          <Skeleton className="h-[18px] w-40" />
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3">
-              <Skeleton className="size-[52px] shrink-0 rounded-lg" />
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-2.5 w-[30%]" />
-              </div>
-              <Skeleton className="h-[22px] w-[100px]" />
-            </div>
-          ))}
-        </div>
+        </Card>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { CameraIcon, ImageIcon, Loader2Icon, PlusIcon, XIcon } from "lucide-react";
 import { useRef } from "react";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useUploadThing } from "@/lib/uploadthing";
 import { cn } from "@/lib/utils";
 import { MAX_IMAGES, type ProductImage } from "../schemas";
@@ -11,6 +12,39 @@ type Props = {
   images: ProductImage[];
   onChange: (images: ProductImage[]) => void;
 };
+
+const fieldClass = "flex flex-col gap-2.5 lg:gap-3";
+const phoneTilesClass = "flex flex-wrap gap-2.5 lg:hidden";
+const phoneAddClass =
+  "flex size-[92px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-brand-500 bg-brand-50 text-xs font-bold text-brand-700";
+const desktopPhotosClass = "hidden lg:flex lg:flex-col lg:gap-3";
+const desktopAddClass =
+  "flex size-16 items-center justify-center rounded-md border-2 border-dashed border-brand-500 bg-brand-50 text-brand-700";
+const photoRules = <p className="text-xs text-ink-500">JPG, PNG, atau WebP · maksimal 2 MB per foto</p>;
+
+export function ProductImagesSkeleton() {
+  return (
+    <div className={fieldClass}>
+      <div className={phoneTilesClass}>
+        <span className={phoneAddClass}>
+          <CameraIcon className="size-6" strokeWidth={1.8} />
+          Tambah
+        </span>
+        <Skeleton className="size-[92px] rounded-xl" />
+      </div>
+      <div className={desktopPhotosClass}>
+        <Skeleton className="h-[220px] rounded-[12px]" />
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="size-16" />
+          <span className={desktopAddClass}>
+            <PlusIcon className="size-6" />
+          </span>
+        </div>
+      </div>
+      {photoRules}
+    </div>
+  );
+}
 
 export function ProductImagesField({ images, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
@@ -40,14 +74,14 @@ export function ProductImagesField({ images, onChange }: Props) {
   const makeMain = (index: number) => onChange([images[index], ...images.filter((_, i) => i !== index)]);
 
   return (
-    <div className="flex flex-col gap-2.5 lg:gap-3">
-      <div className="flex flex-wrap gap-2.5 lg:hidden">
+    <div className={fieldClass}>
+      <div className={phoneTilesClass}>
         {remaining > 0 ? (
           <button
             type="button"
             disabled={isUploading}
             onClick={openPicker}
-            className="flex size-[92px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-brand-500 bg-brand-50 text-xs font-bold text-brand-700"
+            className={phoneAddClass}
           >
             {isUploading ? <Loader2Icon className="size-6 animate-spin" /> : <CameraIcon className="size-6" strokeWidth={1.8} />}
             {isUploading ? "Mengunggah" : "Tambah"}
@@ -85,7 +119,7 @@ export function ProductImagesField({ images, onChange }: Props) {
           </div>
         ))}
       </div>
-      <div className="hidden lg:flex lg:flex-col lg:gap-3">
+      <div className={desktopPhotosClass}>
         {images.length > 0 ? (
           <>
             <div className="relative h-[220px] overflow-hidden rounded-[12px] bg-ink-100">
@@ -126,7 +160,7 @@ export function ProductImagesField({ images, onChange }: Props) {
                   aria-label={isUploading ? "Mengunggah foto" : "Tambah foto"}
                   disabled={isUploading}
                   onClick={openPicker}
-                  className="flex size-16 items-center justify-center rounded-md border-2 border-dashed border-brand-500 bg-brand-50 text-brand-700"
+                  className={desktopAddClass}
                 >
                   {isUploading ? <Loader2Icon className="size-6 animate-spin" /> : <PlusIcon className="size-6" />}
                 </button>
@@ -145,7 +179,7 @@ export function ProductImagesField({ images, onChange }: Props) {
           </button>
         )}
       </div>
-      <p className="text-xs text-ink-500">JPG, PNG, atau WebP · maksimal 2 MB per foto</p>
+      {photoRules}
       <input
         ref={input}
         type="file"

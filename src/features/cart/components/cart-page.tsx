@@ -15,13 +15,13 @@ import { DesktopBreadcrumb } from "@/components/desktop/breadcrumb";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { TopBar } from "@/components/mobile/top-bar";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { getPreferredFulfillment } from "@/features/checkout/preference";
 import { formatRupiah } from "@/lib/format";
 import { useCart, useIsCustomer } from "../hooks/use-cart";
 import { useCartSelection } from "../selection";
 import { CartItemRow, Checkbox } from "./cart-item-row";
-import { CartTable } from "./cart-table";
+import { CartTable, CartTableSkeleton } from "./cart-table";
 import { StatusPanel } from "./status-panel";
 
 export function CartPage() {
@@ -44,6 +44,8 @@ export function CartPage() {
       >
         {editing ? "Selesai" : "Ubah"}
       </button>
+    ) : loading ? (
+      <SkeletonText className="px-3 text-sm" bar="w-9" />
     ) : null;
 
   return (
@@ -105,6 +107,30 @@ export function CartPage() {
   );
 }
 
+const desktopColumns =
+  "hidden items-start gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_400px]";
+const phoneListClass = "flex flex-1 flex-col pb-[76px] lg:hidden";
+
+function PhoneListHead({ checkbox }: { checkbox: React.ReactNode }) {
+  return (
+    <>
+      <div className="bg-white px-3 py-2">
+        <div className="flex items-center gap-2.5 rounded-[10px] border border-info-border bg-info-soft px-2.5 py-2">
+          <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
+          <p className="text-[13px] text-ink-900">Barang akan kami sisihkan setelah kamu membuat pesanan.</p>
+        </div>
+      </div>
+      <div className="h-2" />
+      <div className="flex items-center gap-2 border-b border-ink-200 bg-white p-3">
+        {checkbox}
+        <StoreIcon className="size-5 text-brand-600" strokeWidth={1.8} />
+        <p className="flex-1 text-[15px] font-bold text-ink-900">Cadas Jaya Teknik</p>
+        <ChevronRightIcon className="size-[18px] text-ink-500" />
+      </div>
+    </>
+  );
+}
+
 function CartBody({
   items,
   selection,
@@ -123,34 +149,28 @@ function CartBody({
 
   return (
     <>
-      <div className="hidden items-start gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={desktopColumns}>
         <CartTable items={items} selection={selection} fulfillmentLabel={fulfillment} />
         <CartSummary
-          count={chosen.length}
-          total={total}
-          shipping={fulfillment === "Dikirim" ? "Dikonfirmasi toko" : "Rp0"}
+          summary={{
+            count: chosen.length,
+            total,
+            shipping: fulfillment === "Dikirim" ? "Dikonfirmasi toko" : "Rp0",
+          }}
           onCheckout={checkout}
         />
       </div>
 
-      <div className="flex flex-1 flex-col pb-[76px] lg:hidden">
-        <div className="bg-white px-3 py-2">
-          <div className="flex items-center gap-2.5 rounded-[10px] border border-info-border bg-info-soft px-2.5 py-2">
-            <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
-            <p className="text-[13px] text-ink-900">Barang akan kami sisihkan setelah kamu membuat pesanan.</p>
-          </div>
-        </div>
-        <div className="h-2" />
-        <div className="flex items-center gap-2 border-b border-ink-200 bg-white p-3">
-          <Checkbox
-            checked={selection.allSelected}
-            onChange={() => selection.setAll(!selection.allSelected)}
-            label="Pilih semua"
-          />
-          <StoreIcon className="size-5 text-brand-600" strokeWidth={1.8} />
-          <p className="flex-1 text-[15px] font-bold text-ink-900">Cadas Jaya Teknik</p>
-          <ChevronRightIcon className="size-[18px] text-ink-500" />
-        </div>
+      <div className={phoneListClass}>
+        <PhoneListHead
+          checkbox={
+            <Checkbox
+              checked={selection.allSelected}
+              onChange={() => selection.setAll(!selection.allSelected)}
+              label="Pilih semua"
+            />
+          }
+        />
         <ul className="bg-white">
           {items.map((item) => (
             <CartItemRow
@@ -191,16 +211,13 @@ function CartBody({
   );
 }
 
+/** Tanpa `summary` berarti isi keranjangnya masih dimuat. */
 function CartSummary({
-  count,
-  total,
-  shipping,
+  summary,
   onCheckout,
 }: {
-  count: number;
-  total: number;
-  shipping: string;
-  onCheckout: () => void;
+  summary?: { count: number; total: number; shipping: string };
+  onCheckout?: () => void;
 }) {
   return (
     <aside
@@ -209,21 +226,29 @@ function CartSummary({
     >
       <h2 className="text-lg leading-[1.35] font-bold text-ink-900">Ringkasan belanja</h2>
       <div className="flex items-center gap-2 text-sm">
-        <span className="flex-1 text-ink-500">Subtotal ({count} produk)</span>
-        <span className="font-medium text-ink-900">{formatRupiah(total)}</span>
+        <span className="flex-1 text-ink-500">Subtotal{summary ? ` (${summary.count} produk)` : null}</span>
+        <span className="font-medium text-ink-900">
+          {summary ? formatRupiah(summary.total) : <SkeletonText bar="w-24" />}
+        </span>
       </div>
       <div className="flex items-center gap-2 text-sm">
         <span className="flex-1 text-ink-500">Ongkir</span>
-        <span className="font-medium text-ink-900">{shipping}</span>
+        <span className="font-medium text-ink-900">{summary ? summary.shipping : <SkeletonText bar="w-16" />}</span>
       </div>
       <div className="h-px bg-ink-200" />
       <div className="flex items-center gap-2">
         <span className="flex-1 text-[15px] font-bold text-ink-900">Total</span>
-        <span className="text-2xl leading-[1.35] font-bold text-brand-700">{formatRupiah(total)}</span>
+        <span className="text-2xl leading-[1.35] font-bold text-brand-700">
+          {summary ? formatRupiah(summary.total) : <SkeletonText bar="w-36" />}
+        </span>
       </div>
-      <MButton block className="h-[54px]" disabled={count === 0} onClick={onCheckout}>
-        Buat pesanan ({count})
-      </MButton>
+      {summary ? (
+        <MButton block className="h-[54px]" disabled={summary.count === 0} onClick={onCheckout}>
+          Buat pesanan ({summary.count})
+        </MButton>
+      ) : (
+        <Skeleton className="h-[54px] rounded-[10px]" />
+      )}
       <div className="flex gap-2.5 rounded-[10px] border border-info-border bg-info-soft px-3 py-2.5">
         <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
         <p className="text-[13px] text-ink-900">Barang akan kami sisihkan setelah kamu membuat pesanan.</p>
@@ -232,21 +257,47 @@ function CartSummary({
   );
 }
 
+const SKELETON_ROWS = 3;
+
 function CartSkeleton() {
   return (
-    <div role="status" className="flex flex-col bg-white lg:rounded-[12px] lg:border lg:border-ink-200">
+    <div role="status" className="flex flex-1 flex-col lg:block">
       <span className="sr-only">Memuat keranjang</span>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex items-center gap-2.5 border-b border-ink-200 p-3 lg:gap-4 lg:px-5 lg:py-[18px] lg:last:border-b-0">
-          <Skeleton className="size-[22px] rounded-md" />
-          <Skeleton className="size-[76px] rounded-lg lg:size-[88px]" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3.5 w-3/4" />
-            <Skeleton className="h-3 w-1/3" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
+      <div className={desktopColumns}>
+        <CartTableSkeleton rows={SKELETON_ROWS} />
+        <CartSummary />
+      </div>
+      <div className={phoneListClass}>
+        <PhoneListHead checkbox={<Skeleton className="size-[22px]" />} />
+        <div className="bg-white">
+          {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+            <div key={i} className="flex items-center gap-2.5 border-b border-ink-200 p-3 last:border-b-0">
+              <Skeleton className="size-[22px]" />
+              <Skeleton className="size-[76px] rounded-lg" />
+              <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+                <SkeletonText className="text-sm leading-[1.35]" bar="w-11/12" />
+                <div className="flex items-center gap-1.5">
+                  <Skeleton className="h-[19px] w-11" />
+                  <SkeletonText className="text-xs" bar="w-20" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <SkeletonText className="flex-1 text-[15px]" bar="w-24" />
+                  <Skeleton className="h-9 w-[103px] rounded-lg" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+      <StickyBar className="lg:hidden">
+        <Skeleton className="size-[22px]" />
+        <span className="text-sm font-medium text-ink-900">Semua</span>
+        <div className="flex flex-1 flex-col items-end">
+          <span className="text-xs text-ink-500">Total</span>
+          <SkeletonText className="text-lg leading-[1.2]" bar="w-24" />
+        </div>
+        <Skeleton className="h-[50px] w-[150px] rounded-[10px]" />
+      </StickyBar>
     </div>
   );
 }

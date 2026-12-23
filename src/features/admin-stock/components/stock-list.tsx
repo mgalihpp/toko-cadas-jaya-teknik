@@ -14,14 +14,14 @@ import {
   adminTopActionClass,
   panelClass,
 } from "@/components/desktop/admin-ui";
-import { DesktopPagination } from "@/components/desktop/pagination";
+import { DesktopPagination, DesktopPaginationSkeleton } from "@/components/desktop/pagination";
 import { useIsDesktop } from "@/components/desktop/use-is-desktop";
 import { AdminHeader, AdminHeaderAction } from "@/components/layout";
 import { MButton, mButtonClass } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { useSwipe } from "@/components/mobile/use-swipe";
 import { EmptyState, ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductBadge } from "@/features/catalog";
 import { ProductThumb } from "@/features/cart";
 import { formatDateTime } from "@/lib/format";
@@ -46,7 +46,7 @@ const HISTORY_COLUMNS = "2.4fr 2fr 100px 120px 150px";
 
 const REASON_LABEL = { penyesuaian: "Penyesuaian", kunci: "Dikunci pesanan", lepas: "Dilepas", terjual: "Terjual" } as const;
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
+function Stat({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-lg bg-ink-50 px-2.5 py-2">
       <p className="text-[11px] font-medium text-ink-500">{label}</p>
@@ -94,7 +94,7 @@ function useStockPlace() {
 
 export function StockList({ adjustId }: { adjustId?: string }) {
   return (
-    <Suspense>
+    <Suspense fallback={<StockListSkeleton />}>
       <StockScreen adjustId={adjustId} />
     </Suspense>
   );
@@ -184,53 +184,12 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
   const closeAdjust = () => router.push(`/admin/stok${query}`);
 
   return (
-    <div className="flex flex-1 flex-col">
-      <AdminHeader
-        title="Stok"
-        right={
-          <AdminHeaderAction label="Ekspor" onClick={() => exporting.mutate()}>
-            <DownloadIcon className="size-6" strokeWidth={1.8} />
-          </AdminHeaderAction>
-        }
-        desktopActions={
-          <MButton
-            variant="outline"
-            className={adminTopActionClass}
-            loading={exporting.isPending}
-            onClick={() => exporting.mutate()}
-          >
-            {exporting.isPending ? null : <DownloadIcon className="size-[18px]" />}
-            Ekspor
-          </MButton>
-        }
-      />
-      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
-        <div
-            role="tablist"
-            aria-label="Tampilan stok"
-            className="cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white lg:shrink-0 lg:gap-7 lg:bg-transparent"
-          >
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.value}
-              onClick={() => go(t.value)}
-              className={cn(
-                "h-[46px] shrink-0 border-b-[3px] px-3.5 text-sm whitespace-nowrap lg:px-1",
-                tab === t.value ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
+    <>
+      <StockFrame tab={tab} onTab={go} exporting={exporting.isPending} onExport={() => exporting.mutate()}>
         <div ref={swipe} className="flex flex-1 flex-col lg:gap-5">
           {tab === "riwayat" ? (
             history.isPending ? (
-              <ListSkeleton />
+              <HistorySkeleton />
             ) : history.isError ? (
               <div className={panelClass}>
                 <ErrorState description={history.error.message} onRetry={() => history.refetch()} />
@@ -243,7 +202,7 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
               <>
                 <ul className="lg:hidden">
                   {history.data.items.map((log) => (
-                    <li key={log.id} className="flex items-center gap-3 border-b border-ink-200 bg-white p-3">
+                    <li key={log.id} className={historyCardClass}>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <p className="truncate text-sm font-medium text-ink-900">{log.productName}</p>
                         <p className="text-xs text-ink-500">
@@ -258,7 +217,7 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
                 <AdminTable
                   label="Riwayat perubahan stok"
                   columns={HISTORY_COLUMNS}
-                  head={["Produk", "Alasan", "Perubahan", "Oleh", "Waktu"]}
+                  head={HISTORY_HEAD}
                 >
                   {history.data.items.map((log) => (
                     <AdminRow key={log.id}>
@@ -278,7 +237,7 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
               </>
             )
           ) : stock.isPending ? (
-            <ListSkeleton />
+            <StockSkeleton />
           ) : stock.isError ? (
             <div className={panelClass}>
               <ErrorState description={stock.error.message} onRetry={() => stock.refetch()} />
@@ -295,7 +254,7 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
             <>
               <ul className="lg:hidden">
                 {stock.data.items.map((p) => (
-                  <li key={p.id} className="flex flex-col gap-2.5 border-b border-ink-200 bg-white p-3">
+                  <li key={p.id} className={stockCardClass}>
                     <div className="flex items-center gap-2.5">
                       <ProductThumb src={p.thumbnailUrl} alt="" className="size-12" />
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -306,7 +265,7 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
                       </div>
                       <Link
                         href={`/admin/stok/${p.id}${query}`}
-                        className="rounded-lg border-[1.5px] border-brand-600 px-3 py-[7px] text-[13px] font-bold text-brand-700"
+                        className={adjustLinkClass}
                       >
                         Atur
                       </Link>
@@ -322,7 +281,7 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
               <AdminTable
                 label={tab === "menipis" ? "Stok menipis" : "Semua stok"}
                 columns={STOCK_COLUMNS}
-                head={["Produk", "Kondisi", "Fisik", "Terkunci", "Tersedia", <span key="aksi" className="sr-only">Aksi</span>]}
+                head={STOCK_HEAD}
               >
                 {stock.data.items.map((p) => (
                   <AdminRow key={p.id}>
@@ -356,16 +315,21 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
               </AdminTable>
             </>
           )}
-          <DesktopPagination page={page} pageCount={pageCount} onPageChange={(n) => go(tab, n)} />
+          {(tab === "riwayat" ? history : stock).isPending ? (
+            <DesktopPaginationSkeleton />
+          ) : (
+            <DesktopPagination page={page} pageCount={pageCount} onPageChange={(n) => go(tab, n)} />
+          )}
         </div>
-      </div>
+      </StockFrame>
 
       <SheetRoot open={Boolean(adjustId)} onOpenChange={(open) => !open && closeAdjust()}>
-        <BottomSheet title="Atur stok" desktop="panel">
+        {/* Tingginya tetap di HP, supaya lembar tidak naik turun saat riwayat stok selesai dimuat. */}
+        <BottomSheet title="Atur stok" desktop="panel" className="h-[88svh] lg:h-auto">
           {target ? (
             <AdjustForm key={`${target.id}-${target.stockPhysical}-${visit}`} product={target} onDone={closeAdjust} />
           ) : single.isPending ? (
-            <ListSkeleton />
+            <AdjustFormSkeleton onCancel={closeAdjust} />
           ) : (
             <EmptyState
               icon={PackageIcon}
@@ -380,7 +344,7 @@ function StockScreen({ adjustId }: { adjustId?: string }) {
           )}
         </BottomSheet>
       </SheetRoot>
-    </div>
+    </>
   );
 }
 
@@ -419,15 +383,10 @@ function AdjustForm({
 
   return (
     <>
-        <div className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4 lg:mt-4 lg:h-auto lg:pr-4">
-          <p className="flex-1 text-[17px] font-bold text-ink-900 lg:text-xl">Atur stok</p>
-          <SheetClose aria-label="Tutup" className="flex size-10 items-center justify-center rounded-full text-ink-500">
-            <XIcon className="size-6" strokeWidth={1.8} />
-          </SheetClose>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-1 lg:gap-4 lg:py-4">
-          <div className="flex items-center gap-3 lg:gap-3.5">
-            <ProductThumb src={product.thumbnailUrl} alt="" className="size-14 lg:size-[72px] lg:rounded-[10px]" />
+        <AdjustHeader />
+        <div className={adjustBodyClass}>
+          <div className={adjustProductClass}>
+            <ProductThumb src={product.thumbnailUrl} alt="" className={adjustThumbClass} />
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="line-clamp-2 text-sm font-bold text-ink-900 lg:text-[15px]">{product.name}</p>
               <p className="text-xs text-ink-500">
@@ -462,27 +421,18 @@ function AdjustForm({
               maxLength={120}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Contoh: Barang masuk dari supplier"
-              className="h-12 w-full rounded-[10px] border-2 border-brand-600 bg-white px-3 text-[15px] text-ink-900 outline-none placeholder:text-ink-500"
+              className={reasonInputClass}
             />
           </div>
           <p className="text-xs text-ink-500">Nama dan waktu setiap perubahan akan tercatat.</p>
           <ProductHistory productId={product.id} />
         </div>
-        <div className="flex shrink-0 gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px] lg:border-t-0 lg:pb-4">
-          <MButton variant="outline" size="lg" className="w-[110px] lg:w-[94px] lg:shrink-0" onClick={onDone}>
-            Batal
-          </MButton>
-          <MButton
-            size="lg"
-            block
-            disabled={!canSave}
-            loading={adjust.isPending}
-            onClick={() => adjust.mutate({ productId: product.id, newPhysical: value, note: reason.trim() })}
-          >
-            <CheckIcon className="size-[18px]" />
-            Simpan stok
-          </MButton>
-        </div>
+        <AdjustFooter
+          onCancel={onDone}
+          disabled={!canSave}
+          loading={adjust.isPending}
+          onSave={() => adjust.mutate({ productId: product.id, newPhysical: value, note: reason.trim() })}
+        />
     </>
   );
 }
@@ -493,13 +443,9 @@ function ProductHistory({ productId }: { productId: string }) {
   const trpc = useTRPC();
   const logs = useQuery(trpc.admin.stock.logs.queryOptions({ productId, limit: PRODUCT_HISTORY_LIMIT }));
   return (
-    <section className="flex flex-col gap-2 border-t border-ink-200 pt-3">
-      <h3 className="text-[13px] font-bold text-ink-900">Riwayat stok</h3>
+    <ProductHistoryFrame>
       {logs.isPending ? (
-        <div role="status" aria-label="Memuat riwayat" className="flex flex-col gap-2">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
+        <ProductHistoryRowsSkeleton />
       ) : logs.isError ? (
         <div className="flex items-center gap-3 text-xs text-ink-500">
           <p className="flex-1">Riwayat belum bisa dimuat.</p>
@@ -511,9 +457,9 @@ function ProductHistory({ productId }: { productId: string }) {
         <p className="text-xs text-ink-500">Belum ada perubahan stok</p>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-ink-200">
+          <ul className={productHistoryClass}>
             {logs.data.map((log) => (
-              <li key={log.id} className="flex items-center gap-3 py-2.5">
+              <li key={log.id} className={productHistoryRowClass}>
                 <ChangeBadge change={log.change} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="text-sm font-medium text-ink-900">{REASON_LABEL[log.reason]}</p>
@@ -530,26 +476,282 @@ function ProductHistory({ productId }: { productId: string }) {
           ) : null}
         </>
       )}
+    </ProductHistoryFrame>
+  );
+}
+
+const HISTORY_HEAD = ["Produk", "Alasan", "Perubahan", "Oleh", "Waktu"];
+const STOCK_HEAD = [
+  "Produk",
+  "Kondisi",
+  "Fisik",
+  "Terkunci",
+  "Tersedia",
+  <span key="aksi" className="sr-only">
+    Aksi
+  </span>,
+];
+
+const stockCardClass = "flex flex-col gap-2.5 border-b border-ink-200 bg-white p-3";
+const historyCardClass = "flex items-center gap-3 border-b border-ink-200 bg-white p-3";
+const adjustLinkClass =
+  "rounded-lg border-[1.5px] border-brand-600 px-3 py-[7px] text-[13px] font-bold text-brand-700";
+const adjustBodyClass = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-1 lg:gap-4 lg:py-4";
+const adjustProductClass = "flex items-center gap-3 lg:gap-3.5";
+const adjustThumbClass = "size-14 lg:size-[72px] lg:rounded-[10px]";
+const reasonInputClass =
+  "h-12 w-full rounded-[10px] border-2 border-brand-600 bg-white px-3 text-[15px] text-ink-900 outline-none placeholder:text-ink-500";
+const productHistoryClass = "flex flex-col divide-y divide-ink-200";
+const productHistoryRowClass = "flex items-center gap-3 py-2.5";
+
+/** Header, tombol ekspor, dan tab. Dipakai halaman aslinya dan kerangkanya. */
+function StockFrame({
+  tab,
+  onTab,
+  exporting = false,
+  onExport,
+  children,
+}: {
+  tab: Tab;
+  onTab?: (tab: Tab) => void;
+  exporting?: boolean;
+  onExport?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <AdminHeader
+        title="Stok"
+        right={
+          <AdminHeaderAction label="Ekspor" onClick={onExport}>
+            <DownloadIcon className="size-6" strokeWidth={1.8} />
+          </AdminHeaderAction>
+        }
+        desktopActions={
+          <MButton variant="outline" className={adminTopActionClass} loading={exporting} onClick={onExport}>
+            {exporting ? null : <DownloadIcon className="size-[18px]" />}
+            Ekspor
+          </MButton>
+        }
+      />
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        <div
+          role="tablist"
+          aria-label="Tampilan stok"
+          className="cjt-no-scrollbar flex overflow-x-auto border-b border-ink-200 bg-white lg:shrink-0 lg:gap-7 lg:bg-transparent"
+        >
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              onClick={() => onTab?.(t.value)}
+              className={cn(
+                "h-[46px] shrink-0 border-b-[3px] px-3.5 text-sm whitespace-nowrap lg:px-1",
+                tab === t.value ? "border-brand-600 font-bold text-brand-700" : "border-transparent font-medium text-ink-500",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Kerangka satu halaman penuh, untuk saat alamatnya belum terbaca. */
+export function StockListSkeleton() {
+  return (
+    <StockFrame tab="semua">
+      <StockSkeleton />
+      <DesktopPaginationSkeleton />
+    </StockFrame>
+  );
+}
+
+function StockSkeleton() {
+  const amount = <SkeletonText bar="w-6" />;
+  return (
+    <div role="status">
+      <span className="sr-only">Memuat stok</span>
+      <div className="lg:hidden">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className={stockCardClass}>
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="size-12 shrink-0 rounded-lg" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <SkeletonText className="text-sm" bar="w-4/5" />
+                <Skeleton className="h-[19px] w-10" />
+              </div>
+              <span className={adjustLinkClass}>Atur</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <Stat label="Fisik" value={amount} />
+              <Stat label="Terkunci" value={amount} />
+              <Stat label="Tersedia" value={amount} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <AdminTable label="Memuat stok" columns={STOCK_COLUMNS} head={STOCK_HEAD}>
+        {Array.from({ length: DESKTOP_PAGE_SIZE }, (_, i) => (
+          <AdminRow key={i}>
+            <AdminCell className="flex items-center gap-3">
+              <Skeleton className="size-[52px] shrink-0 rounded-lg" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <SkeletonText bar="w-4/5" />
+                <SkeletonText className="text-xs" bar="w-24" />
+              </div>
+            </AdminCell>
+            <AdminCell>
+              <Skeleton className="h-[19px] w-11" />
+            </AdminCell>
+            {["fisik", "terkunci", "tersedia"].map((key) => (
+              <AdminCell key={key} className="text-[15px]">
+                {amount}
+              </AdminCell>
+            ))}
+            <AdminCell>
+              <Skeleton className="h-[38px] rounded-[10px]" />
+            </AdminCell>
+          </AdminRow>
+        ))}
+      </AdminTable>
+    </div>
+  );
+}
+
+function HistorySkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Memuat riwayat stok</span>
+      <div className="lg:hidden">
+        {Array.from({ length: 10 }, (_, i) => (
+          <div key={i} className={historyCardClass}>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <SkeletonText className="text-sm" bar="w-3/5" />
+              <SkeletonText className="text-xs" bar="w-4/5" />
+            </div>
+            <Skeleton className="h-[22px] w-8" />
+          </div>
+        ))}
+      </div>
+      <AdminTable label="Memuat riwayat stok" columns={HISTORY_COLUMNS} head={HISTORY_HEAD}>
+        {Array.from({ length: DESKTOP_PAGE_SIZE }, (_, i) => (
+          <AdminRow key={i}>
+            <AdminCell>
+              <SkeletonText bar="w-4/5" />
+            </AdminCell>
+            <AdminCell>
+              <SkeletonText bar="w-28" />
+            </AdminCell>
+            <AdminCell>
+              <Skeleton className="h-[22px] w-8" />
+            </AdminCell>
+            <AdminCell>
+              <SkeletonText bar="w-20" />
+            </AdminCell>
+            <AdminCell className="text-[13px]">
+              <SkeletonText bar="w-28" />
+            </AdminCell>
+          </AdminRow>
+        ))}
+      </AdminTable>
+    </div>
+  );
+}
+
+function AdjustHeader() {
+  return (
+    <div className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4 lg:mt-4 lg:h-auto lg:pr-4">
+      <p className="flex-1 text-[17px] font-bold text-ink-900 lg:text-xl">Atur stok</p>
+      <SheetClose aria-label="Tutup" className="flex size-10 items-center justify-center rounded-full text-ink-500">
+        <XIcon className="size-6" strokeWidth={1.8} />
+      </SheetClose>
+    </div>
+  );
+}
+
+function AdjustFooter({
+  onCancel,
+  onSave,
+  disabled,
+  loading,
+}: {
+  onCancel: () => void;
+  onSave?: () => void;
+  disabled: boolean;
+  loading?: boolean;
+}) {
+  return (
+    <div className="flex shrink-0 gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px] lg:border-t-0 lg:pb-4">
+      <MButton variant="outline" size="lg" className="w-[110px] lg:w-[94px] lg:shrink-0" onClick={onCancel}>
+        Batal
+      </MButton>
+      <MButton size="lg" block disabled={disabled} loading={loading} onClick={onSave}>
+        <CheckIcon className="size-[18px]" />
+        Simpan stok
+      </MButton>
+    </div>
+  );
+}
+
+function ProductHistoryFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2 border-t border-ink-200 pt-3">
+      <h3 className="text-[13px] font-bold text-ink-900">Riwayat stok</h3>
+      {children}
     </section>
   );
 }
 
-function ListSkeleton() {
+function ProductHistoryRowsSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Memuat"
-      className="flex flex-col lg:overflow-hidden lg:rounded-[12px] lg:border lg:border-ink-200"
-    >
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex flex-col gap-2.5 border-b border-ink-200 bg-white p-3 lg:px-5 lg:py-3.5 lg:last:border-b-0">
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-12 rounded-lg" />
-            <Skeleton className="h-3.5 w-3/5" />
+    <div role="status" className={productHistoryClass}>
+      <span className="sr-only">Memuat riwayat</span>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className={productHistoryRowClass}>
+          <Skeleton className="h-[22px] w-8" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <SkeletonText className="text-sm" bar="w-28" />
+            <SkeletonText className="text-xs" bar="w-3/5" />
           </div>
-          <Skeleton className="h-12 w-full lg:hidden" />
         </div>
       ))}
     </div>
+  );
+}
+
+function AdjustFormSkeleton({ onCancel }: { onCancel: () => void }) {
+  return (
+    <>
+      <AdjustHeader />
+      <div role="status" className={adjustBodyClass}>
+        <span className="sr-only">Memuat produk</span>
+        <div className={adjustProductClass}>
+          <Skeleton className={cn("shrink-0 rounded-lg", adjustThumbClass)} />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <SkeletonText className="text-sm lg:text-[15px]" bar="w-4/5" />
+            <SkeletonText className="text-xs" bar="w-48" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <p className="flex-1 text-sm font-bold text-ink-900">Stok fisik baru</p>
+          <Skeleton className="h-9 w-[111px] rounded-lg lg:w-[99px]" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <p className="text-[13px] font-medium text-ink-900">Alasan perubahan</p>
+          <div className={cn(reasonInputClass, "flex items-center text-ink-500")}>Contoh: Barang masuk dari supplier</div>
+        </div>
+        <p className="text-xs text-ink-500">Nama dan waktu setiap perubahan akan tercatat.</p>
+        <ProductHistoryFrame>
+          <ProductHistoryRowsSkeleton />
+        </ProductHistoryFrame>
+      </div>
+      <AdjustFooter onCancel={onCancel} disabled />
+    </>
   );
 }

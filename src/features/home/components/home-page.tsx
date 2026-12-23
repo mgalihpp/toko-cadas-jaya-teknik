@@ -1,46 +1,25 @@
-﻿import { TriangleAlertIcon } from "lucide-react";
-import Link from "next/link";
-import { CategoryGlyph, type CategoryGlyphName } from "@/components/shared/category-glyph";
-import { catalogHref, ProductCard } from "@/features/catalog";
+﻿import { catalogHref, ProductCard, type ProductCardData } from "@/features/catalog";
 import { resolveCategoryIcon } from "@/lib/category-icons";
-import { cn } from "@/lib/utils";
 import { getCategories, getLatestProducts, getUsedPicks } from "../data";
 import { HeroBanner } from "./hero-banner";
 import { DesktopHero, DesktopSections } from "./home-desktop";
 import { HomeHeader, HomeNotice } from "./home-header";
+import {
+  CategoryGrid,
+  MAX_CATEGORIES,
+  MAX_DESKTOP_CATEGORIES,
+  PhoneFeatured,
+  PhoneRecommended,
+  PHONE_ROW_CARD,
+  PhoneUsed,
+  Tile,
+} from "./home-sections";
 
-const MAX_CATEGORIES = 8;
-const MAX_DESKTOP_CATEGORIES = 9;
 const FEATURED = 6;
 const MOBILE_LATEST = 12;
 
-function SectionLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="text-[13px] font-bold text-brand-600">
-      {children}
-    </Link>
-  );
-}
-
-function Tile({
-  href,
-  label,
-  glyph,
-  className,
-}: {
-  href: string;
-  label: string;
-  glyph: CategoryGlyphName;
-  className?: string;
-}) {
-  return (
-    <Link href={href} className={cn("flex flex-col items-center gap-1.5 lg:gap-2", className)}>
-      <span className="flex size-[52px] items-center justify-center rounded-2xl bg-brand-100 lg:size-[68px]">
-        <CategoryGlyph name={glyph} className="size-8 text-brand-600 lg:size-11" />
-      </span>
-      <span className="line-clamp-1 w-full text-center text-xs font-medium text-ink-900 lg:text-[13px] lg:leading-[1.35]">{label}</span>
-    </Link>
-  );
+function phoneCards(products: ProductCardData[], className?: string) {
+  return products.map((product) => <ProductCard key={product.id} product={product} className={className} />);
 }
 
 export async function HomePage() {
@@ -69,11 +48,7 @@ export async function HomePage() {
         <DesktopHero latest={latest} used={used.items} />
       </div>
 
-      <section
-        id="kategori"
-        aria-label="Kategori"
-        className="grid grid-cols-5 gap-y-3 bg-white px-2 py-3.5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-x-3 lg:bg-transparent lg:px-0 lg:pt-7 lg:pb-2"
-      >
+      <CategoryGrid>
         <Tile href="/produk" label="Semua" glyph="all" />
         {shown.map((category, index) => (
           <Tile
@@ -87,63 +62,16 @@ export async function HomePage() {
         {categories.length > MAX_CATEGORIES ? (
           <Tile href="/produk" label="Lainnya" glyph="more" className="lg:hidden" />
         ) : null}
-      </section>
+      </CategoryGrid>
 
       <div className="hidden lg:block">
         <DesktopSections latest={latest} usedPicks={used.items} />
       </div>
 
       <div className="flex flex-col lg:hidden">
-        {featured.length > 0 ? (
-          <>
-            <div className="h-2" />
-            <section className="flex flex-col gap-2.5 bg-white py-3">
-              <div className="flex items-center gap-2 px-3">
-                <h2 className="flex-1 text-base font-bold text-ink-900">Unggulan minggu ini</h2>
-                <SectionLink href={catalogHref({ condition: "baru" })}>Semua</SectionLink>
-              </div>
-              <div className="cjt-no-scrollbar flex gap-2.5 overflow-x-auto px-3">
-                {featured.map((product) => (
-                  <ProductCard key={product.id} product={product} className="w-[138px] shrink-0" />
-                ))}
-              </div>
-            </section>
-          </>
-        ) : null}
-
-        {used.items.length > 0 ? (
-          <>
-            <div className="h-2" />
-            <section className="flex flex-col gap-2.5 bg-warning-soft py-3">
-              <div className="flex items-center gap-1.5 px-3">
-                <TriangleAlertIcon className="size-[18px] text-warning" strokeWidth={2} />
-                <h2 className="flex-1 text-base font-bold text-warning">Barang bekas, jumlah terbatas</h2>
-                <SectionLink href={catalogHref({ condition: "bekas" })}>Semua</SectionLink>
-              </div>
-              <div className="cjt-no-scrollbar flex gap-2.5 overflow-x-auto px-3">
-                {used.items.map((product) => (
-                  <ProductCard key={product.id} product={product} className="w-[138px] shrink-0" />
-                ))}
-              </div>
-            </section>
-          </>
-        ) : null}
-
-        {recommended.length > 0 ? (
-          <>
-            <div className="h-2" />
-            <section className="bg-white">
-              <h2 className="sticky top-[100px] z-20 border-b-2 border-brand-600 bg-white py-3 text-center text-base font-bold text-brand-600">
-                Rekomendasi
-              </h2>
-              <div className="grid grid-cols-2 gap-2.5 p-3">
-                {recommended.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            </section>
-          </>
-        ) : null}
+        {featured.length > 0 ? <PhoneFeatured>{phoneCards(featured, PHONE_ROW_CARD)}</PhoneFeatured> : null}
+        {used.items.length > 0 ? <PhoneUsed>{phoneCards(used.items, PHONE_ROW_CARD)}</PhoneUsed> : null}
+        {recommended.length > 0 ? <PhoneRecommended>{phoneCards(recommended)}</PhoneRecommended> : null}
       </div>
 
       {latest.length === 0 && used.items.length === 0 ? (

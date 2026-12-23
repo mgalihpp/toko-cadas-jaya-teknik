@@ -1,9 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AdminShell } from "@/components/layout";
+import { AdminShell, AdminShellSkeleton } from "@/components/layout";
 import { AccessDenied } from "@/features/auth/components/access-denied";
-import { Spinner } from "@/components/ui/spinner";
 import { auth } from "@/server/auth";
 
 async function AdminGate({ children }: { children: React.ReactNode }) {
@@ -20,13 +19,7 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
 
 export default function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-1 items-center justify-center text-ink-500">
-          <Spinner className="size-6" />
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminShellSkeleton />}>
       <AdminGate>{children}</AdminGate>
     </Suspense>
   );

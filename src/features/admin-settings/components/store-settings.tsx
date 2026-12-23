@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, ClockIcon, MailIcon, MapPinIcon, MinusIcon, PhoneIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, MailIcon, MapPinIcon, MinusIcon, PhoneIcon, PlusIcon, Trash2Icon, XIcon, type LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { adminContentClass, panelClass } from "@/components/desktop/admin-ui";
@@ -10,7 +10,7 @@ import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -32,7 +32,7 @@ function Field({
   className,
   children,
 }: {
-  id: string;
+  id?: string;
   label: string;
   error?: string;
   className?: string;
@@ -65,6 +65,101 @@ function Section({ title, className, children }: { title: string; className?: st
   );
 }
 
+function PaymentWindow({ error, children }: { error?: string; children: React.ReactNode }) {
+  return (
+    <section className={cn("flex flex-col gap-2.5 bg-white p-3 lg:gap-3", panelClass)}>
+      <h2 className="text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]">Batas waktu pembayaran transfer</h2>
+      <div className="flex items-center gap-2 lg:gap-2.5">
+        <p className="text-sm text-ink-500 lg:flex-1">Batalkan pesanan setelah</p>
+        {children}
+        <p className="text-sm font-medium text-ink-900">jam</p>
+      </div>
+      {error ? (
+        <p data-form-error className="text-xs font-medium text-error">
+          {error}
+        </p>
+      ) : null}
+      <p className="text-xs text-ink-500">Batas awalnya 24 jam. Kamu bisa mengubahnya sesuai kebutuhan toko.</p>
+    </section>
+  );
+}
+
+function SaveBar(props: { loading?: boolean; disabled?: boolean; onClick?: () => void }) {
+  return (
+    <StickyBar className="lg:justify-end">
+      <MButton size="lg" block className="lg:w-60" {...props}>
+        <CheckIcon className="size-[18px]" />
+        Simpan pengaturan
+      </MButton>
+    </StickyBar>
+  );
+}
+
+const pageClass = "flex flex-1 flex-col pb-[76px] lg:pb-0";
+const formGridClass =
+  "flex flex-col lg:grid lg:grid-cols-[525fr_567fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-[18px]";
+const contactClass = "lg:col-start-2 lg:row-span-2 lg:row-start-1";
+const addAccountClass =
+  "flex items-center gap-1.5 self-start text-[13px] font-bold text-brand-600 lg:absolute lg:top-[23px] lg:right-5";
+
+function InputSkeleton({ icon: Icon, bar, className = "h-12" }: { icon?: LucideIcon; bar: string; className?: string }) {
+  return (
+    <div className={cn(box(), "flex items-center gap-2", className)}>
+      {Icon ? <Icon className="size-5 shrink-0 text-ink-500" strokeWidth={1.8} /> : null}
+      <SkeletonText className="flex-1" bar={bar} />
+    </div>
+  );
+}
+
+function SettingsSkeleton() {
+  return (
+    <div role="status" className={pageClass}>
+      <span className="sr-only">Memuat pengaturan</span>
+      <AdminHeader title="Pengaturan toko" backHref="/admin" />
+      <div className={cn("flex flex-col", adminContentClass)}>
+        <div className={formGridClass}>
+          <Section title="Rekening tujuan transfer" className="lg:relative">
+            <Field label="Nama bank">
+              <InputSkeleton bar="w-16" />
+            </Field>
+            <Field label="Nomor rekening">
+              <InputSkeleton bar="w-28" />
+            </Field>
+            <Field label="Atas nama">
+              <InputSkeleton bar="w-48" />
+            </Field>
+            <button type="button" disabled className={addAccountClass}>
+              <PlusIcon className="size-4" />
+              Tambah rekening
+            </button>
+          </Section>
+          <Section title="Kontak dan lokasi" className={contactClass}>
+            <Field label="Alamat toko">
+              <div className={cn(box(), "flex items-start gap-2 py-3 lg:h-[90px] lg:items-center lg:py-0")}>
+                <MapPinIcon className="mt-0.5 size-5 shrink-0 text-ink-500 lg:mt-0" strokeWidth={1.8} />
+                <SkeletonText className="flex-1" lines={2} />
+              </div>
+            </Field>
+            <Field label="Telepon">
+              <InputSkeleton icon={PhoneIcon} bar="w-32" />
+            </Field>
+            <Field label="Email toko">
+              <InputSkeleton icon={MailIcon} bar="w-44" />
+            </Field>
+            <Field label="Jam operasional">
+              <InputSkeleton icon={ClockIcon} bar="w-52" />
+            </Field>
+          </Section>
+          <PaymentWindow>
+            <Skeleton className="h-9 w-[111px] rounded-lg lg:w-[99px]" />
+          </PaymentWindow>
+        </div>
+        <SaveBar disabled />
+      </div>
+    </div>
+  );
+}
+
 export function StoreSettings() {
   const trpc = useTRPC();
   const settings = useQuery(trpc.settings.get.queryOptions());
@@ -82,21 +177,7 @@ export function StoreSettings() {
     );
   }
   if (settings.isPending) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <AdminHeader title="Pengaturan toko" backHref="/admin" />
-        <div className={adminContentClass}>
-          <div
-            role="status"
-            aria-label="Memuat pengaturan"
-            className="flex flex-col gap-1.5 lg:flex-row lg:items-start lg:gap-5"
-          >
-            <Skeleton className="h-52 rounded-none lg:h-[322px] lg:flex-1 lg:rounded-[12px]" />
-            <Skeleton className="h-52 rounded-none lg:h-[364px] lg:flex-1 lg:rounded-[12px]" />
-          </div>
-        </div>
-      </div>
-    );
+    return <SettingsSkeleton />;
   }
   return (
     <SettingsForm
@@ -163,11 +244,11 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
   const stepBtn = "flex size-[34px] items-center justify-center text-brand-700 disabled:text-ink-300";
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
+    <div className={pageClass}>
       <AdminHeader title="Pengaturan toko" backHref="/admin" />
 
       <div className={cn("flex flex-col", adminContentClass)}>
-        <div className="flex flex-col lg:grid lg:grid-cols-[525fr_567fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-[18px]">
+        <div className={formGridClass}>
           <Section title="Rekening tujuan transfer" className="lg:relative">
             {values.bankAccounts.map((account, index) => (
               <div
@@ -229,7 +310,7 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
               <button
                 type="button"
                 onClick={() => patch({ bankAccounts: [...values.bankAccounts, { bank: "", number: "", holder: "" }] })}
-                className="flex items-center gap-1.5 self-start text-[13px] font-bold text-brand-600 lg:absolute lg:top-[23px] lg:right-5"
+                className={addAccountClass}
               >
                 <PlusIcon className="size-4" />
                 Tambah rekening
@@ -242,7 +323,7 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
             ) : null}
           </Section>
 
-          <Section title="Kontak dan lokasi" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <Section title="Kontak dan lokasi" className={contactClass}>
             <Field id={`${formId}-address`} label="Alamat toko" error={errors.address}>
               <div className={cn(box(Boolean(errors.address)), "flex items-start gap-2 py-3 lg:h-[90px] lg:items-center lg:py-0")}>
                 <MapPinIcon className="mt-0.5 size-5 lg:mt-0 shrink-0 text-ink-500" strokeWidth={1.8} />
@@ -296,50 +377,34 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
             </Field>
           </Section>
 
-          <section className={cn("flex flex-col gap-2.5 bg-white p-3 lg:gap-3", panelClass)}>
-            <h2 className="text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]">Batas waktu pembayaran transfer</h2>
-            <div className="flex items-center gap-2 lg:gap-2.5">
-              <p className="text-sm text-ink-500 lg:flex-1">Batalkan pesanan setelah</p>
-              <div className="flex h-9 items-center overflow-hidden rounded-lg border-[1.5px] border-ink-200">
-                <button
-                  type="button"
-                  aria-label="Kurangi jam"
-                  className={stepBtn}
-                  disabled={values.paymentWindowHours <= 1}
-                  onClick={() => patch({ paymentWindowHours: values.paymentWindowHours - 1 })}
-                >
-                  <MinusIcon className="size-[18px]" strokeWidth={2} />
-                </button>
-                <span className="w-10 text-center lg:w-7 text-[15px] font-bold text-ink-900" aria-live="polite">
-                  {values.paymentWindowHours}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Tambah jam"
-                  className={stepBtn}
-                  disabled={values.paymentWindowHours >= 168}
-                  onClick={() => patch({ paymentWindowHours: values.paymentWindowHours + 1 })}
-                >
-                  <PlusIcon className="size-[18px]" strokeWidth={2} />
-                </button>
-              </div>
-              <p className="text-sm font-medium text-ink-900">jam</p>
+          <PaymentWindow error={errors.paymentWindowHours}>
+            <div className="flex h-9 items-center overflow-hidden rounded-lg border-[1.5px] border-ink-200">
+              <button
+                type="button"
+                aria-label="Kurangi jam"
+                className={stepBtn}
+                disabled={values.paymentWindowHours <= 1}
+                onClick={() => patch({ paymentWindowHours: values.paymentWindowHours - 1 })}
+              >
+                <MinusIcon className="size-[18px]" strokeWidth={2} />
+              </button>
+              <span className="w-10 text-center lg:w-7 text-[15px] font-bold text-ink-900" aria-live="polite">
+                {values.paymentWindowHours}
+              </span>
+              <button
+                type="button"
+                aria-label="Tambah jam"
+                className={stepBtn}
+                disabled={values.paymentWindowHours >= 168}
+                onClick={() => patch({ paymentWindowHours: values.paymentWindowHours + 1 })}
+              >
+                <PlusIcon className="size-[18px]" strokeWidth={2} />
+              </button>
             </div>
-            {errors.paymentWindowHours ? (
-              <p data-form-error className="text-xs font-medium text-error">
-                {errors.paymentWindowHours}
-              </p>
-            ) : null}
-            <p className="text-xs text-ink-500">Batas awalnya 24 jam. Kamu bisa mengubahnya sesuai kebutuhan toko.</p>
-          </section>
+          </PaymentWindow>
         </div>
 
-        <StickyBar className="lg:justify-end">
-          <MButton size="lg" block loading={update.isPending} onClick={submit} className="lg:w-60">
-            <CheckIcon className="size-[18px]" />
-            Simpan pengaturan
-          </MButton>
-        </StickyBar>
+        <SaveBar loading={update.isPending} onClick={submit} />
       </div>
 
       <SheetRoot open={hoursOpen} onOpenChange={setHoursOpen}>

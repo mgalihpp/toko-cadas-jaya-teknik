@@ -8,7 +8,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, resetPasswordSchema, type FieldErrors, type ResetPasswordInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { AuthBanner, AuthDesktopTitle } from "./auth-shell";
+import { AuthBanner, AuthDesktopTitle, AuthIntro, RESET_INTRO, authFormClass } from "./auth-shell";
 import { PasswordStrength } from "./password-strength";
 
 export function ResetPasswordForm({ token }: { token: string | null }) {
@@ -48,7 +48,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   if (done) {
     return (
-      <div className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
+      <div className={authFormClass}>
         <AuthDesktopTitle>Buat kata sandi baru</AuthDesktopTitle>
         <AuthBanner tone="info" icon={CircleCheckIcon} title="Kata sandi diperbarui">
           Masuk lagi dengan kata sandi baru. Demi keamanan, akunmu sudah keluar dari semua perangkat.
@@ -62,7 +62,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   if (tokenInvalid) {
     return (
-      <div className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
+      <div className={authFormClass}>
         <AuthDesktopTitle>Buat kata sandi baru</AuthDesktopTitle>
         <AuthBanner tone="error" title="Tautan tidak berlaku">
           Tautan ini tidak berlaku, sudah dipakai, atau kedaluwarsa. Minta tautan baru untuk mengatur kata sandi.
@@ -75,11 +75,8 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-bold text-ink-900 lg:text-[30px] lg:leading-[1.35]">Buat kata sandi baru</h1>
-        <p className="text-sm text-ink-500">Pakai minimal 8 karakter dan pilih kata sandi yang belum pernah kamu gunakan.</p>
-      </div>
+    <form onSubmit={handleSubmit} noValidate className={authFormClass}>
+      <AuthIntro title="Buat kata sandi baru">{RESET_INTRO}</AuthIntro>
       {formError ? (
         <AuthBanner tone="error" title="Gagal menyimpan">
           {formError}

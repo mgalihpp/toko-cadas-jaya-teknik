@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ProductImage } from "@/features/catalog";
 import { cn } from "@/lib/utils";
 
-export function HeroBanner({ images }: { images: string[] }) {
+/** `images` bernilai `null` selama fotonya masih dimuat. */
+export function HeroBanner({ images }: { images: string[] | null }) {
   const [index, setIndex] = useState(0);
-  const count = Math.min(images.length, 3);
+  const count = Math.min(images?.length ?? 0, 3);
 
   useEffect(() => {
     if (count < 2) return;
@@ -30,7 +32,9 @@ export function HeroBanner({ images }: { images: string[] }) {
         </Link>
       </div>
       <div className="relative size-[110px] shrink-0 overflow-hidden rounded-[14px] bg-gradient-to-br from-[#DCEBF8] to-brand-200">
-        {count > 0 ? (
+        {!images ? (
+          <Skeleton className="size-full rounded-none" />
+        ) : count > 0 ? (
           <ProductImage
             src={images[index]}
             alt=""

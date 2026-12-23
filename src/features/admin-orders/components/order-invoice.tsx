@@ -7,49 +7,90 @@ import { AdminHeader } from "@/components/layout";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { EmptyState, ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
-import { InvoiceDocument } from "@/features/invoice";
+import { InvoiceDocument, InvoiceSkeleton, invoiceSheetClass } from "@/features/invoice";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
+
+/** Kode belum diketahui selama alamat halamannya masih dibaca. */
+export function AdminOrderInvoiceSkeleton() {
+  return (
+    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
+      <InvoiceHeader orderHref="/admin/pesanan" printDisabled />
+      <div className={adminContentClass}>
+        <InvoiceLoading />
+      </div>
+    </div>
+  );
+}
+
+function InvoiceLoading() {
+  return (
+    <>
+      <InvoiceSkeleton />
+      <PrintBar disabled />
+    </>
+  );
+}
+
+function PrintBar({ disabled }: { disabled?: boolean }) {
+  return (
+    <StickyBar className="lg:hidden print:hidden">
+      <MButton size="lg" block disabled={disabled} onClick={() => window.print()}>
+        <PrinterIcon className="size-[18px]" />
+        Cetak atau simpan PDF
+      </MButton>
+    </StickyBar>
+  );
+}
+
+function InvoiceHeader({
+  orderHref,
+  canPrint = true,
+  printDisabled,
+}: {
+  orderHref: string;
+  canPrint?: boolean;
+  printDisabled?: boolean;
+}) {
+  return (
+    <AdminHeader
+      title="Invoice"
+      backHref={orderHref}
+      desktopActions={
+        <>
+          <MLink href={orderHref} variant="outline" className={adminTopActionClass}>
+            Kembali ke pesanan
+          </MLink>
+          {canPrint ? (
+            <MButton className={adminTopActionClass} disabled={printDisabled} onClick={() => window.print()}>
+              <PrinterIcon className="size-[18px]" />
+              Cetak
+            </MButton>
+          ) : null}
+        </>
+      }
+    />
+  );
+}
 
 export function AdminOrderInvoice({ code }: { code: string }) {
   const trpc = useTRPC();
   const order = useQuery(trpc.admin.orders.byCode.queryOptions({ code }, { retry: false }));
   const settings = useQuery(trpc.settings.get.queryOptions());
-  const ready = order.data && settings.data;
+  const ready = Boolean(order.data && settings.data);
+  const failed = !ready && (order.isError || settings.isError);
   const orderHref = `/admin/pesanan/${encodeURIComponent(code)}`;
 
   return (
-    <div className={cn("flex flex-1 flex-col", ready && "pb-[76px] lg:pb-0")}>
-      <AdminHeader
-        title="Invoice"
-        backHref={orderHref}
-        desktopActions={
-          <>
-            <MLink href={orderHref} variant="outline" className={adminTopActionClass}>
-              Kembali ke pesanan
-            </MLink>
-            {ready ? (
-              <MButton className={adminTopActionClass} onClick={() => window.print()}>
-                <PrinterIcon className="size-[18px]" />
-                Cetak
-              </MButton>
-            ) : null}
-          </>
-        }
-      />
+    <div className={cn("flex flex-1 flex-col", !failed && "pb-[76px] lg:pb-0")}>
+      <InvoiceHeader orderHref={orderHref} canPrint={!failed} printDisabled={!ready} />
       <div className={adminContentClass}>
         {order.data && settings.data ? (
           <>
-            <div className="lg:mx-auto lg:w-full lg:max-w-[794px] lg:overflow-hidden lg:rounded-[12px] lg:border lg:border-ink-200">
+            <div className={invoiceSheetClass}>
               <InvoiceDocument order={order.data} store={settings.data} />
             </div>
-            <StickyBar className="lg:hidden print:hidden">
-              <MButton size="lg" block onClick={() => window.print()}>
-                <PrinterIcon className="size-[18px]" />
-                Cetak atau simpan PDF
-              </MButton>
-            </StickyBar>
+            <PrintBar />
           </>
         ) : order.error?.data?.code === "NOT_FOUND" ? (
           <EmptyState
@@ -65,10 +106,7 @@ export function AdminOrderInvoice({ code }: { code: string }) {
             className={cn(panelClass, "lg:py-14")}
           />
         ) : (
-          <div role="status">
-            <span className="sr-only">Memuat invoice</span>
-            <Skeleton className="h-[560px] rounded-none lg:mx-auto lg:max-w-[794px] lg:rounded-[12px]" />
-          </div>
+          <InvoiceLoading />
         )}
       </div>
     </div>

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { DesktopBreadcrumb } from "@/components/desktop/breadcrumb";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton";
 import { useIsCustomer } from "@/features/cart";
 import { cn } from "@/lib/utils";
 import { useLogout } from "../hooks/use-logout";
@@ -43,9 +43,9 @@ function AccountSidebar({ active }: { active?: AccountSection }) {
           <UserIcon className="size-[30px] text-brand-600" strokeWidth={2} aria-hidden />
         </span>
         {isPending ? (
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-3 w-36" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.35]">
+            <SkeletonText className="text-[15px]" bar="w-28" />
+            <SkeletonText className="text-xs" bar="w-36" />
           </div>
         ) : (
           <div className="flex min-w-0 flex-col gap-0.5 leading-[1.35]">

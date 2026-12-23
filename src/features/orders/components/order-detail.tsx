@@ -20,8 +20,8 @@ import { MButton, MLink } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { BackButton } from "@/components/mobile/top-bar";
-import { EmptyState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, TimelineSkeleton } from "@/components/shared";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { accountCardClass } from "@/features/account";
 import { ProductThumb } from "@/features/cart";
 import { OrderItemReview, ReviewForm } from "@/features/reviews";
@@ -175,6 +175,8 @@ function Timeline({ steps, compact }: { steps: Step[]; compact: boolean }) {
   );
 }
 
+const bannerClass = "flex gap-2.5 rounded-[10px] border p-3";
+
 function Banner({
   order,
   rejected,
@@ -241,7 +243,7 @@ function Banner({
                   : "Toko sedang menyiapkan pesananmu.",
             };
   return (
-    <div className={cn("flex gap-2.5 rounded-[10px] border p-3", config.tone)}>
+    <div className={cn(bannerClass, config.tone)}>
       {config.icon}
       <div className="flex flex-col gap-0.5">
         <p className={cn("text-sm font-bold lg:leading-[1.35]", config.titleTone)}>{config.title}</p>
@@ -260,22 +262,26 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function Header({ code, badge = true }: { code: string; badge?: boolean }) {
+/** Tanpa `code` berarti kode dari URL belum terbaca. */
+function Header({ code, badge = true }: { code?: string; badge?: boolean }) {
+  const label = code ?? <SkeletonText bar="w-24" className="opacity-40" />;
   return (
     <>
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-0.5 border-b border-ink-200 bg-white px-1 lg:hidden">
         <BackButton href="/pesanan" />
         <h1 className="flex-1 text-[17px] font-bold text-ink-900">Detail pesanan</h1>
         {badge ? (
-          <span className="mr-3 rounded-md bg-toast px-2 py-[3px] text-[11px] font-bold text-white">{code}</span>
+          <span className="mr-3 rounded-md bg-toast px-2 py-[3px] text-[11px] font-bold text-white">{label}</span>
         ) : null}
       </header>
-      <DesktopBreadcrumb items={[{ label: "Pesanan saya", href: "/pesanan" }, { label: code }]} />
+      <DesktopBreadcrumb
+        items={[{ label: "Pesanan saya", href: "/pesanan" }, { label: code ?? <SkeletonText bar="w-28" /> }]}
+      />
       <div className="mb-4 hidden items-center gap-2.5 lg:flex">
         <h1 className="flex-1 text-[26px] leading-[1.35] font-bold text-ink-900">Detail pesanan</h1>
         {badge ? (
           <span className="rounded-sm bg-toast px-2 py-[3px] text-[11px] leading-[1.2] font-bold text-white">
-            {code}
+            {label}
           </span>
         ) : null}
       </div>
@@ -287,28 +293,78 @@ const sectionTitle = "text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leadi
 const gridClass = "lg:grid lg:items-start lg:gap-x-6 lg:gap-y-[18px]";
 const wideAside = "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_442px]";
 
+const card = cn("bg-white p-3", accountCardClass);
+const pageClass = "flex flex-1 flex-col pb-[76px] lg:pb-0";
+const bodyClass = "flex flex-1 flex-col lg:flex-none lg:grid-rows-[auto_auto_1fr]";
+const bannerSectionClass = "bg-white p-3 lg:bg-transparent lg:p-0";
+const historySectionClass = "flex flex-col gap-1.5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:gap-2";
+const paymentSectionClass = "flex flex-col gap-2.5 lg:gap-3";
+
+export function OrderDetailSkeleton({ code }: { code?: string }) {
+  return (
+    <div role="status" className={pageClass}>
+      <span className="sr-only">Memuat detail pesanan</span>
+      <Header code={code} />
+      <div className={cn(bodyClass, gridClass, wideAside)}>
+        <div className={bannerSectionClass}>
+          <div className={cn(bannerClass, "border-ink-200 bg-white")}>
+            <Skeleton className="size-5 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <SkeletonText className="text-sm lg:leading-[1.35]" bar="w-40" />
+              <SkeletonText lines={2} className="text-[13px] lg:hidden" />
+              <SkeletonText className="hidden text-[13px] leading-[1.35] lg:flex" bar="w-4/5" />
+            </div>
+          </div>
+        </div>
+        <div className="h-1.5 lg:hidden" />
+        <div className={cn(historySectionClass, card)}>
+          <h2 className={sectionTitle}>Riwayat status</h2>
+          <TimelineSkeleton steps={5} className="lg:pt-2" stepClassName="lg:pb-[18px] lg:last:pb-0" />
+          <StickyBar className="lg:mt-[18px]">
+            <Skeleton className="h-[50px] flex-1 rounded-[10px] lg:h-12" />
+          </StickyBar>
+        </div>
+        <div className="h-1.5 lg:hidden" />
+        <div className={cn("flex flex-col gap-2.5 lg:gap-3.5", card)}>
+          <h2 className={sectionTitle}>Produk</h2>
+          <div className="flex items-center gap-2.5 lg:gap-3">
+            <Skeleton className="size-14 shrink-0 rounded-lg lg:size-16 lg:rounded-md" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <SkeletonText className="text-[13px] lg:text-sm lg:leading-[1.35]" bar="w-11/12 lg:w-3/5" />
+              <SkeletonText className="text-xs lg:leading-[1.35]" bar="w-24" />
+            </div>
+            <SkeletonText className="text-sm lg:text-[15px]" bar="w-20" />
+          </div>
+        </div>
+        <div className="h-1.5 lg:hidden" />
+        <div className={cn(paymentSectionClass, card)}>
+          <h2 className={sectionTitle}>Pembayaran</h2>
+          <Row label="Metode">
+            <SkeletonText bar="w-24" />
+          </Row>
+          <Row label="Pengambilan">
+            <SkeletonText bar="w-24" />
+          </Row>
+          <Row label="Total">
+            <SkeletonText className="text-base lg:text-xl lg:leading-[1.35]" bar="w-28" />
+          </Row>
+          <Skeleton className="h-11 rounded-[10px]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function OrderDetail({ code }: { code: string }) {
   const { data: order, isPending, isError, error, refetch } = useOrder(code);
   const trpc = useTRPC();
-  const { data: settings } = useQuery(trpc.settings.get.queryOptions());
+  const { data: settings, isPending: settingsPending } = useQuery(trpc.settings.get.queryOptions());
   const isDesktop = useIsDesktop();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [proofOpen, setProofOpen] = useState(false);
   const [reviewItemId, setReviewItemId] = useState<string | null>(null);
 
-  if (isPending) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <Header code={code} badge={false} />
-        <div role="status" className={cn("flex flex-col gap-1.5", gridClass, wideAside)}>
-          <span className="sr-only">Memuat detail pesanan</span>
-          <Skeleton className="h-24 rounded-none lg:h-16 lg:rounded-[12px]" />
-          <Skeleton className="h-64 rounded-none lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:h-[420px] lg:rounded-[12px]" />
-          <Skeleton className="h-40 rounded-none lg:h-56 lg:rounded-[12px]" />
-        </div>
-      </div>
-    );
-  }
+  if (isPending || settingsPending) return <OrderDetailSkeleton code={code} />;
 
   if (isError) {
     const notFound = error.data?.code === "NOT_FOUND";
@@ -360,23 +416,22 @@ export function OrderDetail({ code }: { code: string }) {
 
   const done = order.status === "selesai";
   const canPay = canUploadProof(order);
-  const card = cn("bg-white p-3", accountCardClass);
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
+    <div className={pageClass}>
       <Header code={order.code} />
       <div
         className={cn(
-          "flex flex-1 flex-col lg:flex-none lg:grid-rows-[auto_auto_1fr]",
+          bodyClass,
           gridClass,
           done ? "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]" : wideAside,
         )}
       >
-        <section aria-label="Status pesanan" className="bg-white p-3 lg:bg-transparent lg:p-0">
+        <section aria-label="Status pesanan" className={bannerSectionClass}>
           <Banner order={order} rejected={rejected} cancelNote={shownCancelNote} />
         </section>
         <div className="h-1.5 lg:hidden" />
-        <section className={cn("flex flex-col gap-1.5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:gap-2", card)}>
+        <section className={cn(historySectionClass, card)}>
           <h2 className={sectionTitle}>Riwayat status</h2>
           <Timeline steps={steps} compact={done} />
           <StickyBar className={done ? "lg:hidden" : "lg:mt-[18px]"}>
@@ -468,7 +523,7 @@ export function OrderDetail({ code }: { code: string }) {
           ))}
         </section>
         <div className="h-1.5 lg:hidden" />
-        <section className={cn("flex flex-col gap-2.5 lg:gap-3", card)}>
+        <section className={cn(paymentSectionClass, card)}>
           <h2 className={sectionTitle}>Pembayaran</h2>
           <Row label="Metode">{order.paymentMethod === "transfer" ? "Transfer bank" : "Tunai"}</Row>
           <Row label="Pengambilan">{order.fulfillment === "ambil" ? "Ambil di toko" : "Dikirim"}</Row>

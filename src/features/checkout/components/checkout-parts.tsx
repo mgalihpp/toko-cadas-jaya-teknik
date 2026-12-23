@@ -1,8 +1,11 @@
 import { ClockIcon, TriangleAlertIcon } from "lucide-react";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductThumb, type CartItem } from "@/features/cart";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+export const checkoutColumnsClass =
+  "flex flex-1 flex-col pb-[76px] lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-6 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_422px]";
 export const checkoutCardClass = "lg:gap-3.5 lg:rounded-[12px] lg:border lg:border-ink-200 lg:p-5";
 
 export function Section({
@@ -28,6 +31,29 @@ export function Section({
       </section>
       <div className="h-1.5 shrink-0 lg:hidden" />
     </>
+  );
+}
+
+/** Alamat dan jam buka toko: tiga baris di HP, satu baris di desktop. */
+export function StoreLineSkeleton() {
+  return (
+    <>
+      <SkeletonText lines={3} className="text-[13px] lg:hidden" />
+      <SkeletonText className="hidden text-[13px] lg:flex" bar="w-96" />
+    </>
+  );
+}
+
+export function OrderLineSkeleton() {
+  return (
+    <li className="flex items-center gap-2.5 py-2 lg:gap-3 lg:py-2.5">
+      <Skeleton className="size-14 shrink-0 rounded-lg lg:size-16" />
+      <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <SkeletonText className="text-[13px] lg:text-sm lg:leading-[1.35]" bar="w-11/12" />
+        <SkeletonText className="text-xs" bar="w-24" />
+      </div>
+      <SkeletonText className="text-sm" bar="w-20" />
+    </li>
   );
 }
 
@@ -68,21 +94,26 @@ export function OrderLine({ item }: { item: CartItem }) {
   );
 }
 
-export function Totals({ subtotal, shipping }: { subtotal: number; shipping: string }) {
+/** Tanpa `subtotal` dan `shipping` berarti keranjangnya masih dimuat. */
+export function Totals({ subtotal, shipping }: { subtotal?: number; shipping?: string }) {
   return (
     <>
       <div className="flex items-center gap-2 lg:leading-[1.35]">
         <p className="flex-1 text-sm text-ink-500">Subtotal produk</p>
-        <p className="text-sm font-medium text-ink-900">{formatRupiah(subtotal)}</p>
+        <p className="text-sm font-medium text-ink-900">
+          {subtotal === undefined ? <SkeletonText bar="w-24" /> : formatRupiah(subtotal)}
+        </p>
       </div>
       <div className="flex items-center gap-2 lg:leading-[1.35]">
         <p className="flex-1 text-sm text-ink-500">Ongkir</p>
-        <p className="text-sm font-medium text-ink-900">{shipping}</p>
+        <p className="text-sm font-medium text-ink-900">{shipping ?? <SkeletonText bar="w-16" />}</p>
       </div>
       <div className="h-px bg-ink-200 lg:hidden" />
       <div className="flex items-center gap-2">
         <p className="flex-1 text-[15px] font-bold text-ink-900">Total pembayaran</p>
-        <p className="text-lg font-bold text-brand-700 lg:text-2xl lg:leading-[1.35]">{formatRupiah(subtotal)}</p>
+        <p className="text-lg font-bold text-brand-700 lg:text-2xl lg:leading-[1.35]">
+          {subtotal === undefined ? <SkeletonText bar="w-32" /> : formatRupiah(subtotal)}
+        </p>
       </div>
     </>
   );
