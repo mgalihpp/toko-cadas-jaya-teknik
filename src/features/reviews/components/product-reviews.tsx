@@ -152,7 +152,7 @@ export function ProductReviews({
   }, [ready]);
 
   return (
-    <section ref={sectionRef} id="ulasan" aria-labelledby="penilaian-produk" className="flex scroll-mt-14 flex-col gap-3 bg-white p-3 lg:mt-7 lg:scroll-mt-5 lg:gap-5 lg:rounded-[12px] lg:border lg:border-ink-200 lg:p-6">
+    <section ref={sectionRef} id="ulasan" aria-labelledby="penilaian-produk" className="flex scroll-mt-14 flex-col gap-3 bg-white p-3 lg:mt-7 lg:scroll-mt-[100px] lg:gap-5 lg:rounded-[12px] lg:border lg:border-ink-200 lg:p-6">
       <div className="flex items-center">
         <h2 id="penilaian-produk" className="flex-1 text-base font-bold text-ink-900 lg:text-[22px] lg:leading-[1.35]">
           Penilaian produk

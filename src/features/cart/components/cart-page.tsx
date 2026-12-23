@@ -205,7 +205,7 @@ function CartSummary({
   return (
     <aside
       aria-label="Ringkasan belanja"
-      className="sticky top-6 flex flex-col gap-3.5 rounded-[12px] border border-ink-200 bg-white p-5 leading-[1.35]"
+      className="sticky top-[104px] flex flex-col gap-3.5 rounded-[12px] border border-ink-200 bg-white p-5 leading-[1.35]"
     >
       <h2 className="text-lg leading-[1.35] font-bold text-ink-900">Ringkasan belanja</h2>
       <div className="flex items-center gap-2 text-sm">

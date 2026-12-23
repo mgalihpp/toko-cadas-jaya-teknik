@@ -359,7 +359,7 @@ export function CheckoutForm({
 
         <aside
           aria-label="Ringkasan pesanan"
-          className={cn("hidden flex-col bg-white lg:sticky lg:top-6 lg:flex", checkoutCardClass)}
+          className={cn("hidden flex-col bg-white lg:sticky lg:top-[104px] lg:flex", checkoutCardClass)}
         >
           <h2 className="text-lg leading-[1.35] font-bold text-ink-900">Ringkasan pesanan</h2>
           <ul className="flex flex-col gap-3.5">

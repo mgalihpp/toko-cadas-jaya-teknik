@@ -230,7 +230,7 @@ export function PaymentPage({ code }: { code: string }) {
         <section
           aria-label="Ringkasan pembayaran"
           className={cn(
-            "flex flex-col items-center gap-2 bg-white px-4 py-[18px] lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1 lg:items-stretch lg:leading-[1.35]",
+            "flex flex-col items-center gap-2 bg-white px-4 py-[18px] lg:sticky lg:top-[104px] lg:col-start-2 lg:row-start-1 lg:items-stretch lg:leading-[1.35]",
             cardClass,
           )}
         >
