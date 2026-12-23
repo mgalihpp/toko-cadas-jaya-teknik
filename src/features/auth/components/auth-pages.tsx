@@ -26,7 +26,7 @@ export function LoginPage({ searchParams }: { searchParams: SearchParams }) {
 
 export function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthSplit panel="store">
+    <AuthSplit panel="store" photo>
       <AuthMobileHeader />
       <Suspense fallback={<FormSkeleton fields={4} />}>
         <RegisterGate searchParams={searchParams} />
