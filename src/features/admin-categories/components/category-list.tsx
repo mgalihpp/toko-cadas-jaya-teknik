@@ -9,10 +9,11 @@ import { AdminCell, AdminRow, AdminTable, panelClass } from "@/components/deskto
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetRoot } from "@/components/mobile/sheet";
 import { EmptyState, ErrorState } from "@/components/shared";
+import { CategoryGlyph } from "@/components/shared/category-glyph";
 import { Skeleton } from "@/components/ui/skeleton";
+import { resolveCategoryIcon } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
-import { CategoryIcon } from "./category-icon";
 
 const actionButton = "flex size-10 items-center justify-center rounded-full";
 
@@ -115,7 +116,7 @@ export function CategoryTable({
             return (
               <li key={c.id} className="flex items-center gap-2 border-b border-ink-200 bg-white py-2 pr-2 pl-3">
                 <span className="flex size-[42px] shrink-0 items-center justify-center rounded-xl bg-brand-100">
-                  <CategoryIcon slug={c.slug} icon={c.icon} className="size-6 text-brand-600" />
+                  <CategoryGlyph name={resolveCategoryIcon(c.icon, c.slug)} className="size-7 text-brand-600" />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-px">
                   <p className="truncate text-[15px] font-bold text-ink-900">{c.name}</p>
@@ -156,7 +157,7 @@ export function CategoryTable({
                 <AdminRow key={c.id}>
                   <AdminCell className="flex items-center gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100">
-                      <CategoryIcon slug={c.slug} icon={c.icon} className="size-[22px] text-brand-600" />
+                      <CategoryGlyph name={resolveCategoryIcon(c.icon, c.slug)} className="size-7 text-brand-600" />
                     </span>
                     <span className="line-clamp-2 min-w-0 text-[15px] font-bold">{c.name}</span>
                   </AdminCell>

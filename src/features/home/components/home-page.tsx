@@ -1,9 +1,10 @@
-﻿import { LayoutGridIcon, MoreHorizontalIcon, TriangleAlertIcon } from "lucide-react";
+﻿import { TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
+import { CategoryGlyph, type CategoryGlyphName } from "@/components/shared/category-glyph";
 import { catalogHref, ProductCard } from "@/features/catalog";
+import { resolveCategoryIcon } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
 import { getCategories, getLatestProducts, getUsedPicks } from "../data";
-import { categoryIcon } from "./category-icon";
 import { HeroBanner } from "./hero-banner";
 import { DesktopHero, DesktopSections } from "./home-desktop";
 import { HomeHeader, HomeNotice } from "./home-header";
@@ -24,18 +25,18 @@ function SectionLink({ href, children }: { href: string; children: React.ReactNo
 function Tile({
   href,
   label,
+  glyph,
   className,
-  children,
 }: {
   href: string;
   label: string;
+  glyph: CategoryGlyphName;
   className?: string;
-  children: React.ReactNode;
 }) {
   return (
     <Link href={href} className={cn("flex flex-col items-center gap-1.5 lg:gap-2", className)}>
       <span className="flex size-[52px] items-center justify-center rounded-2xl bg-brand-100 lg:size-[68px]">
-        {children}
+        <CategoryGlyph name={glyph} className="size-8 text-brand-600 lg:size-11" />
       </span>
       <span className="line-clamp-1 w-full text-center text-xs font-medium text-ink-900 lg:text-[13px] lg:leading-[1.35]">{label}</span>
     </Link>
@@ -73,26 +74,18 @@ export async function HomePage() {
         aria-label="Kategori"
         className="grid grid-cols-5 gap-y-3 bg-white px-2 py-3.5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-x-3 lg:bg-transparent lg:px-0 lg:pt-7 lg:pb-2"
       >
-        <Tile href="/produk" label="Semua" className="lg:hidden">
-          <LayoutGridIcon className="size-6 text-brand-600" strokeWidth={1.8} />
-        </Tile>
-        {shown.map((category, index) => {
-          const Icon = categoryIcon(category.slug, category.icon);
-          return (
-            <Tile
-              key={category.id}
-              href={catalogHref({ categorySlug: category.slug })}
-              label={category.name}
-              className={index >= MAX_CATEGORIES ? "hidden lg:flex" : undefined}
-            >
-              <Icon className="size-6 text-brand-600 lg:size-8" strokeWidth={1.8} />
-            </Tile>
-          );
-        })}
+        <Tile href="/produk" label="Semua" glyph="all" />
+        {shown.map((category, index) => (
+          <Tile
+            key={category.id}
+            href={catalogHref({ categorySlug: category.slug })}
+            label={category.name}
+            glyph={resolveCategoryIcon(category.icon, category.slug)}
+            className={index >= MAX_CATEGORIES ? "hidden lg:flex" : undefined}
+          />
+        ))}
         {categories.length > MAX_CATEGORIES ? (
-          <Tile href="/produk" label="Lainnya" className="lg:hidden">
-            <MoreHorizontalIcon className="size-6 text-brand-600" strokeWidth={1.8} />
-          </Tile>
+          <Tile href="/produk" label="Lainnya" glyph="more" className="lg:hidden" />
         ) : null}
       </section>
 

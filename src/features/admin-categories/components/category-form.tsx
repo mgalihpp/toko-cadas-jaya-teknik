@@ -8,8 +8,9 @@ import { toast } from "sonner";
 import { panelClass } from "@/components/desktop/admin-ui";
 import { MButton } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
-import { CATEGORY_ICONS } from "@/lib/category-icons";
-import type { CategoryIconKey } from "@/lib/category-icon-keys";
+import { CategoryGlyph } from "@/components/shared/category-glyph";
+import { CATEGORY_ICON_KEYS, type CategoryIconKey } from "@/lib/category-icon-keys";
+import { CATEGORY_ICON_LABELS, isCategoryIconKey } from "@/lib/category-icons";
 import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -40,7 +41,7 @@ export function CategoryForm({
   const [name, setName] = useState(category?.name ?? "");
   const [typedSlug, setTypedSlug] = useState<string | null>(null);
   const [icon, setIcon] = useState<CategoryIconKey | null>(
-    category?.icon && category.icon in CATEGORY_ICONS ? (category.icon as CategoryIconKey) : null,
+    isCategoryIconKey(category?.icon) ? category.icon : null,
   );
   const [error, setError] = useState<string>();
   const fieldId = useId();
@@ -160,27 +161,25 @@ export function CategoryForm({
             aria-labelledby={`${fieldId}-icon`}
             className="grid grid-cols-4 gap-2 lg:grid-cols-8 lg:gap-1.5"
           >
-            {(Object.entries(CATEGORY_ICONS) as [CategoryIconKey, (typeof CATEGORY_ICONS)[CategoryIconKey]][]).map(
-              ([key, { label, Icon }]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="radio"
-                  aria-checked={icon === key}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => setIcon(icon === key ? null : key)}
-                  className={cn(
-                    "flex h-[52px] items-center justify-center rounded-xl border-[1.5px] lg:h-10 lg:rounded-[10px]",
-                    icon === key
-                      ? "border-brand-600 bg-brand-100 text-brand-700"
-                      : "border-ink-200 bg-white text-ink-700 lg:hover:border-brand-600",
-                  )}
-                >
-                  <Icon className="size-6 lg:size-5" strokeWidth={1.8} />
-                </button>
-              ),
-            )}
+            {CATEGORY_ICON_KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={icon === key}
+                aria-label={CATEGORY_ICON_LABELS[key]}
+                title={CATEGORY_ICON_LABELS[key]}
+                onClick={() => setIcon(icon === key ? null : key)}
+                className={cn(
+                  "flex h-[52px] items-center justify-center rounded-xl border-[1.5px] lg:h-10 lg:rounded-[10px]",
+                  icon === key
+                    ? "border-brand-600 bg-brand-100 text-brand-700"
+                    : "border-ink-200 bg-white text-ink-700 lg:hover:border-brand-600",
+                )}
+              >
+                <CategoryGlyph name={key} className="size-8 lg:size-7" />
+              </button>
+            ))}
           </div>
           <p className="text-xs font-medium text-ink-500">
             <span className="lg:hidden">Ketuk</span>
