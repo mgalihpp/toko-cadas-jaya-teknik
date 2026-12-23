@@ -15,7 +15,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthSplit panel="store">
+    <AuthSplit panel="store" photo>
       <AuthMobileHeader />
       <Suspense fallback={<FormSkeleton fields={2} />}>
         <LoginGate searchParams={searchParams} />
