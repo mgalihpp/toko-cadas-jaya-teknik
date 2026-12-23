@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, ClockIcon, MapPinIcon, MinusIcon, PhoneIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, MailIcon, MapPinIcon, MinusIcon, PhoneIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { adminContentClass, panelClass } from "@/components/desktop/admin-ui";
@@ -265,6 +265,20 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
                   className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-500"
                   value={values.phone}
                   onChange={(e) => patch({ phone: e.target.value })}
+                />
+              </div>
+            </Field>
+            <Field id={`${formId}-email`} label="Email toko" error={errors.email}>
+              <div className={cn(box(Boolean(errors.email)), "flex h-12 items-center gap-2")}>
+                <MailIcon className="size-5 shrink-0 text-ink-500" strokeWidth={1.8} />
+                <input
+                  id={`${formId}-email`}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-500"
+                  value={values.email}
+                  onChange={(e) => patch({ email: e.target.value })}
                 />
               </div>
             </Field>

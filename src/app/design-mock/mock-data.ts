@@ -149,6 +149,11 @@ export function mockResolve(path: string, input: unknown): unknown {
       const items = low ? stock.filter((s) => s.available <= 2) : stock;
       return { items, total: items.length, page: 1, pageCount: 1 } satisfies O["admin"]["stock"]["list"];
     }
+    case "admin.stock.logs":
+      return [
+        { id: "l1", change: -1, reason: "terjual", note: null, orderId: null, actorName: null, createdAt: ago(40) },
+        { id: "l3", change: 3, reason: "penyesuaian", note: "Hitung ulang gudang", orderId: null, actorName: "Admin", createdAt: ago(900) },
+      ] satisfies O["admin"]["stock"]["logs"];
     case "admin.stock.recentLogs":
       return {
         total: 2,

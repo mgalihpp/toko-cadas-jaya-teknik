@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { TRPCClientError } from "@trpc/client";
 import { CheckIcon, ChevronDownIcon, FolderPlusIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -209,7 +210,8 @@ function ProductForm({
       scrollToError();
       return;
     }
-    const { stock, ...fields } = parsed.data;
+    const { stock, ...rest } = parsed.data;
+    const fields = { ...rest, sku: rest.sku || null };
     try {
       if (product) {
         await update.mutateAsync({ id: product.id, ...fields });
@@ -221,6 +223,10 @@ function ProductForm({
       await invalidate();
       router.push("/admin/produk");
     } catch (error) {
+      if (error instanceof TRPCClientError && error.data?.code === "CONFLICT") {
+        setErrors({ sku: error.message });
+        scrollToError();
+      }
       toast.error(error instanceof Error ? error.message : "Gagal menyimpan produk");
     }
   }
@@ -278,6 +284,15 @@ function ProductForm({
                   placeholder="Contoh: Gerinda Tangan Makita 9553B"
                   value={values.name}
                   onChange={(e) => set("name", e.target.value)}
+                />
+              </Field>
+              <Field id="sku" label="Kode produk (SKU)" error={errors.sku} hint="Opsional. Kosongkan jika tidak punya kode.">
+                <input
+                  id="sku"
+                  className={cn(box(Boolean(errors.sku)), "h-12")}
+                  placeholder="Contoh: MKT-9553B"
+                  value={values.sku}
+                  onChange={(e) => set("sku", e.target.value)}
                 />
               </Field>
               <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3.5">

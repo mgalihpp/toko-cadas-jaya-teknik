@@ -230,6 +230,10 @@ export function SalesReport() {
               <DownloadIcon className="size-[18px]" strokeWidth={2} />
               Excel
             </MButton>
+            <MButton className={adminTopActionClass} disabled={!period || !sales.data} onClick={doCsv}>
+              <DownloadIcon className="size-[18px]" strokeWidth={2} />
+              CSV
+            </MButton>
           </>
         }
       />
