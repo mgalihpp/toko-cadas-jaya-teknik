@@ -12,7 +12,7 @@ export const CATALOG_PAGE_SIZE = 12;
 
 export type CatalogFilters = {
   q?: string;
-  categorySlug?: string;
+  categorySlugs?: string[];
   condition?: "baru" | "bekas";
   minPrice?: number;
   maxPrice?: number;
@@ -23,6 +23,15 @@ export type CatalogFilters = {
 
 const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
 const text = z.preprocess(first, z.string().trim().min(1).max(100).optional().catch(undefined));
+const slugs = z.preprocess(
+  (value) => {
+    const list = (Array.isArray(value) ? value : [value]).filter(
+      (v): v is string => typeof v === "string" && v.trim() !== "" && v.length <= 100,
+    );
+    return list.length > 0 ? [...new Set(list.map((v) => v.trim()))].slice(0, 50) : undefined;
+  },
+  z.array(z.string()).optional(),
+);
 const price = z.preprocess(
   (v) => {
     const raw = first(v);
@@ -34,7 +43,7 @@ const price = z.preprocess(
 
 const searchParamsSchema = z.object({
   q: text,
-  kategori: text,
+  kategori: slugs,
   kondisi: z.preprocess(first, z.enum(["baru", "bekas"]).optional().catch(undefined)),
   min: price,
   max: price,
@@ -59,7 +68,7 @@ export function parseCatalogSearchParams(params: RawSearchParams): CatalogFilter
   });
   return {
     q: p.q,
-    categorySlug: p.kategori,
+    categorySlugs: p.kategori,
     condition: p.kondisi,
     minPrice: p.min,
     maxPrice: p.max,
@@ -69,10 +78,14 @@ export function parseCatalogSearchParams(params: RawSearchParams): CatalogFilter
   };
 }
 
-export function catalogHref(filters: Partial<CatalogFilters>): string {
+/** `categorySlug` untuk tautan ke satu kategori; `categorySlugs` untuk pilihan ganda di katalog. */
+export function catalogHref(
+  filters: Partial<CatalogFilters> & { categorySlug?: string },
+): string {
   const sp = new URLSearchParams();
   if (filters.q) sp.set("q", filters.q);
-  if (filters.categorySlug) sp.set("kategori", filters.categorySlug);
+  if (filters.categorySlug) sp.append("kategori", filters.categorySlug);
+  for (const slug of filters.categorySlugs ?? []) sp.append("kategori", slug);
   if (filters.condition) sp.set("kondisi", filters.condition);
   if (filters.minPrice !== undefined) sp.set("min", String(filters.minPrice));
   if (filters.maxPrice !== undefined) sp.set("max", String(filters.maxPrice));
@@ -83,10 +96,18 @@ export function catalogHref(filters: Partial<CatalogFilters>): string {
   return query ? `/produk?${query}` : "/produk";
 }
 
+/** Kosongkan semua filter, tapi biarkan kata kunci dan urutan. */
+export const CLEARED_FILTERS = {
+  categorySlugs: undefined,
+  condition: undefined,
+  minPrice: undefined,
+  maxPrice: undefined,
+  inStock: undefined,
+} satisfies Partial<CatalogFilters>;
+
 export function hasActiveFilters(filters: CatalogFilters): boolean {
   return Boolean(
-    filters.q ||
-      filters.categorySlug ||
+    filters.categorySlugs?.length ||
       filters.condition ||
       filters.minPrice !== undefined ||
       filters.maxPrice !== undefined ||

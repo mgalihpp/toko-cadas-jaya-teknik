@@ -30,3 +30,17 @@ export function useSetProductActive() {
     })
   );
 }
+
+export function useSetProductsActive() {
+  const trpc = useTRPC();
+  const invalidate = useInvalidateProducts();
+  return useMutation(
+    trpc.admin.products.setActiveMany.mutationOptions({
+      onSuccess: (_, { ids, isActive }) => {
+        toast.success(`${ids.length} produk ${isActive ? "ditampilkan di" : "disembunyikan dari"} katalog`);
+        return invalidate();
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  );
+}

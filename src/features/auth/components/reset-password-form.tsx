@@ -8,7 +8,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, resetPasswordSchema, type FieldErrors, type ResetPasswordInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { AuthBanner } from "./auth-shell";
+import { AuthBanner, AuthDesktopTitle } from "./auth-shell";
 import { PasswordStrength } from "./password-strength";
 
 export function ResetPasswordForm({ token }: { token: string | null }) {
@@ -48,11 +48,12 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   if (done) {
     return (
-      <div className="flex flex-col gap-3.5 px-4 py-5">
+      <div className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
+        <AuthDesktopTitle>Buat kata sandi baru</AuthDesktopTitle>
         <AuthBanner tone="info" icon={CircleCheckIcon} title="Kata sandi diperbarui">
           Masuk lagi dengan kata sandi baru. Demi keamanan, akunmu sudah keluar dari semua perangkat.
         </AuthBanner>
-        <MLink href="/masuk" size="lg" block>
+        <MLink href="/masuk" size="lg" block className="lg:h-[52px]">
           Masuk sekarang
         </MLink>
       </div>
@@ -61,11 +62,12 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   if (tokenInvalid) {
     return (
-      <div className="flex flex-col gap-3.5 px-4 py-5">
+      <div className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
+        <AuthDesktopTitle>Buat kata sandi baru</AuthDesktopTitle>
         <AuthBanner tone="error" title="Tautan tidak berlaku">
           Tautan ini tidak berlaku, sudah dipakai, atau kedaluwarsa. Minta tautan baru untuk mengatur kata sandi.
         </AuthBanner>
-        <MLink href="/lupa-sandi" size="lg" block>
+        <MLink href="/lupa-sandi" size="lg" block className="lg:h-[52px]">
           Minta tautan baru
         </MLink>
       </div>
@@ -73,9 +75,9 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
       <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-bold text-ink-900">Buat kata sandi baru</h1>
+        <h1 className="text-lg font-bold text-ink-900 lg:text-[30px] lg:leading-[1.35]">Buat kata sandi baru</h1>
         <p className="text-sm text-ink-500">Pakai minimal 8 karakter dan pilih kata sandi yang belum pernah kamu gunakan.</p>
       </div>
       {formError ? (
@@ -95,7 +97,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
         error={errors.password}
         disabled={pending}
       />
-    <PasswordStrength password={values.password} />
+      <PasswordStrength password={values.password} />
       <AuthField
         id="confirm"
         label="Ulangi kata sandi baru"
@@ -108,7 +110,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
         error={errors.confirm}
         disabled={pending}
       />
-      <MButton type="submit" size="lg" block loading={pending}>
+      <MButton type="submit" size="lg" block loading={pending} className="lg:h-[52px]">
         {pending ? "Menyimpan…" : "Simpan kata sandi"}
       </MButton>
     </form>

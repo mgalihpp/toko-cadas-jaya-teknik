@@ -6,6 +6,7 @@ import {
   ChartColumnIcon,
   ChevronLeftIcon,
   FileTextIcon,
+  LayersIcon,
   LayoutGridIcon,
   ListIcon,
   LogOutIcon,
@@ -16,12 +17,13 @@ import {
   SettingsIcon,
   StarIcon,
   StoreIcon,
+  UserIcon,
   WalletIcon,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { PullToRefresh } from "@/components/mobile/pull-to-refresh";
 import { SheetClose, SheetRoot, SideDrawer } from "@/components/mobile/sheet";
 import { useSwipe } from "@/components/mobile/use-swipe";
@@ -37,19 +39,21 @@ type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Label dan ikon khusus sidebar desktop kalau beda dari menu HP. */
+  desktop?: { label?: string; icon?: LucideIcon };
   count?: keyof Counts;
 };
 
 const DRAWER_ITEMS: NavItem[] = [
   { href: "/admin", label: "Dasbor", icon: ChartColumnIcon },
   { href: "/admin/produk", label: "Produk", icon: PackageIcon },
-  { href: "/admin/kategori", label: "Kategori", icon: LayoutGridIcon },
+  { href: "/admin/kategori", label: "Kategori", icon: LayoutGridIcon, desktop: { icon: LayersIcon } },
   { href: "/admin/stok", label: "Stok", icon: ListIcon, count: "stock" },
   { href: "/admin/pesanan", label: "Pesanan", icon: ReceiptTextIcon, count: "orders" },
   { href: "/admin/ulasan", label: "Ulasan", icon: StarIcon, count: "reviews" },
   { href: "/admin/transaksi", label: "Transaksi", icon: WalletIcon },
-  { href: "/admin/laporan", label: "Laporan penjualan", icon: FileTextIcon },
-  { href: "/admin/pengaturan", label: "Pengaturan toko", icon: SettingsIcon },
+  { href: "/admin/laporan", label: "Laporan penjualan", icon: FileTextIcon, desktop: { label: "Laporan" } },
+  { href: "/admin/pengaturan", label: "Pengaturan toko", icon: SettingsIcon, desktop: { label: "Pengaturan" } },
 ];
 
 const TAB_ITEMS = [
@@ -66,10 +70,17 @@ function isActive(pathname: string | null, href: string) {
   return href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const noSubscribe = () => () => {};
+
 export function useAdminCounts() {
   const trpc = useTRPC();
-  const { data } = useQuery(trpc.admin.finance.dashboard.queryOptions());
-  const { data: unreplied } = useQuery(trpc.admin.reviews.unrepliedCount.queryOptions());
+  const dashboard = useQuery(trpc.admin.finance.dashboard.queryOptions());
+  const reviews = useQuery(trpc.admin.reviews.unrepliedCount.queryOptions());
+  // Bagian halaman di dalam Suspense bisa hydrate setelah angka ini datang, jadi hasil render
+  // pertamanya harus tetap sama dengan HTML dari server.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const data = hydrated ? dashboard.data : undefined;
+  const unreplied = hydrated ? reviews.data : undefined;
   return {
     awaiting: data?.awaitingConfirmation ?? 0,
     counts: {
@@ -85,56 +96,95 @@ const MenuContext = createContext<() => void>(() => {});
 const headerButton =
   "relative flex size-11 shrink-0 items-center justify-center rounded-full text-white lg:text-brand-700 lg:hover:bg-ink-100";
 
-/** Kolom pencarian di top bar admin versi desktop. Hasilnya dibuka di daftar pesanan. */
-function AdminDesktopSearch() {
+export type AdminSearch = {
+  placeholder: string;
+  defaultValue?: string;
+  onSearch: (text: string) => void;
+};
+
+/**
+ * Kolom pencarian di top bar admin versi desktop. Tanpa `search`, kata kunci dicari di pesanan
+ * dulu, lalu di produk. Bukan `<form>`, karena sebagian halaman membungkus header ini dengan form.
+ */
+function AdminDesktopSearch({ search }: { search?: AdminSearch }) {
   const router = useRouter();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+
+  const submit = async (text: string) => {
+    if (search) return search.onSearch(text);
+    if (!text) return;
+    const q = encodeURIComponent(text);
+    const [orders, products] = await Promise.all([
+      queryClient.fetchQuery(trpc.admin.orders.list.queryOptions({ q: text, pageSize: 1 })),
+      queryClient.fetchQuery(trpc.admin.products.list.queryOptions({ q: text, pageSize: 1 })),
+    ]).catch(() => [null, null]);
+    router.push(!orders?.total && products?.total ? `/admin/produk?q=${q}` : `/admin/pesanan?q=${q}`);
+  };
+
+  const placeholder = search?.placeholder ?? "Cari pesanan atau produk";
   return (
-    <form
+    <div
       role="search"
-      className="hidden h-[42px] w-[280px] shrink-0 items-center gap-2 rounded-[10px] bg-ink-50 px-3 lg:flex"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const q = new FormData(e.currentTarget).get("q");
-        const text = typeof q === "string" ? q.trim() : "";
-        router.push(text ? `/admin/pesanan?q=${encodeURIComponent(text)}` : "/admin/pesanan");
-      }}
+      className="hidden h-[42px] w-[280px] shrink-0 items-center gap-2 rounded-[10px] border-[1.5px] border-transparent bg-ink-50 px-3 focus-within:border-brand-600 lg:flex"
     >
       <SearchIcon className="size-[18px] shrink-0 text-ink-500" strokeWidth={2} />
       <input
         type="search"
-        name="q"
-        aria-label="Cari pesanan"
-        placeholder="Cari kode pesanan atau pembeli"
-        className="min-w-0 flex-1 bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-500 [&::-webkit-search-cancel-button]:hidden"
+        aria-label={placeholder}
+        placeholder={placeholder}
+        key={search?.defaultValue}
+        defaultValue={search?.defaultValue}
+        maxLength={100}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          void submit(e.currentTarget.value.trim());
+        }}
+        className="min-w-0 flex-1 bg-transparent text-[13px] text-ink-900 outline-none placeholder:text-ink-500 [&::-webkit-search-cancel-button]:hidden"
       />
-    </form>
+    </div>
   );
 }
 
 export function AdminHeader({
   title,
+  desktopTitle,
   subtitle,
   backHref,
   right,
   badge,
+  desktopActions,
+  search,
 }: {
   title: React.ReactNode;
+  /** Judul versi desktop kalau beda dari HP. */
+  desktopTitle?: React.ReactNode;
+  /** `subtitle`, `backHref`, `right`, dan `badge` hanya tampil di HP. */
   subtitle?: React.ReactNode;
   backHref?: string;
   right?: React.ReactNode;
   badge?: React.ReactNode;
+  /** Tombol di top bar desktop, tampil di kiri kolom pencarian. */
+  desktopActions?: React.ReactNode;
+  search?: AdminSearch;
 }) {
   const openMenu = useContext(MenuContext);
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-0.5 bg-gradient-to-b from-brand-900 to-brand-700 px-1 lg:h-[68px] lg:gap-2 lg:border-b lg:border-ink-200 lg:bg-none lg:bg-white lg:px-7">
+    <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-0.5 bg-gradient-to-b from-brand-900 to-brand-700 px-1 lg:h-[68px] lg:gap-4 lg:border-b lg:border-ink-200 lg:bg-none lg:bg-white lg:px-7">
       {backHref !== undefined ? (
         backHref ? (
-          <Link href={backHref} aria-label="Kembali" className={headerButton}>
+          <Link href={backHref} aria-label="Kembali" className={cn(headerButton, "lg:hidden")}>
             <ChevronLeftIcon className="size-6" strokeWidth={1.8} />
           </Link>
         ) : (
-          <button type="button" aria-label="Kembali" onClick={() => router.back()} className={headerButton}>
+          <button
+            type="button"
+            aria-label="Kembali"
+            onClick={() => router.back()}
+            className={cn(headerButton, "lg:hidden")}
+          >
             <ChevronLeftIcon className="size-6" strokeWidth={1.8} />
           </button>
         )
@@ -145,16 +195,24 @@ export function AdminHeader({
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className="truncate text-[17px] leading-[1.35] font-bold text-white lg:text-[22px] lg:text-ink-900">
-          {title}
+          {desktopTitle ? (
+            <>
+              <span className="lg:hidden">{title}</span>
+              <span className="hidden lg:inline">{desktopTitle}</span>
+            </>
+          ) : (
+            title
+          )}
         </h1>
-        {subtitle ? (
-          <p className="truncate text-xs leading-[1.35] text-[#CFE4F6] lg:text-[13px] lg:text-ink-500">{subtitle}</p>
-        ) : null}
+        {subtitle ? <p className="truncate text-xs leading-[1.35] text-[#CFE4F6] lg:hidden">{subtitle}</p> : null}
       </div>
-      {badge}
-      {right}
-      <AdminDesktopSearch />
-      <BellLink className="hidden lg:flex" ring="border-white" />
+      <div className="flex items-center gap-0.5 lg:hidden">
+        {badge}
+        {right}
+      </div>
+      {desktopActions ? <div className="hidden items-center gap-2 lg:flex">{desktopActions}</div> : null}
+      <AdminDesktopSearch search={search} />
+      <BellLink className="hidden lg:flex" />
     </header>
   );
 }
@@ -293,20 +351,21 @@ function AdminSidebar({ user, counts }: { user: AdminShellUser; counts: Counts }
   const router = useRouter();
   const queryClient = useQueryClient();
   return (
-    <aside className="sticky top-0 hidden h-svh w-[248px] shrink-0 flex-col bg-gradient-to-b from-brand-900 to-brand-700 px-3 py-5 lg:flex">
-      <Link href="/admin" className="mb-5 flex items-center gap-3 px-2">
+    <aside className="sticky top-0 hidden h-svh w-[272px] shrink-0 flex-col bg-gradient-to-b from-brand-900 to-brand-700 px-3 py-5 lg:flex">
+      <Link href="/admin" className="mb-[22px] flex items-center gap-2.5 px-2">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-white">
           <StoreIcon className="size-[22px] text-brand-600" strokeWidth={1.9} />
         </span>
-        <span className="flex flex-col">
-          <span className="text-base leading-[1.3] font-bold text-white">Cadas Jaya</span>
-          <span className="text-xs leading-[1.3] text-brand-300">Panel Admin</span>
+        <span className="flex flex-col gap-0.5">
+          <span className="text-base leading-none font-bold text-white">Cadas Jaya</span>
+          <span className="text-[11px] leading-[1.35] font-medium text-brand-300">Panel Admin</span>
         </span>
       </Link>
-      <nav aria-label="Menu admin" className="flex flex-1 flex-col gap-1 overflow-y-auto">
+      <nav aria-label="Menu admin" className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
         {DRAWER_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
           const count = item.count ? counts[item.count] : 0;
+          const Icon = item.desktop?.icon ?? item.icon;
           return (
             <Link
               key={item.href}
@@ -314,11 +373,11 @@ function AdminSidebar({ user, counts }: { user: AdminShellUser; counts: Counts }
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex h-[46px] shrink-0 items-center gap-3 rounded-[10px] px-3 text-sm text-white",
-                active ? "bg-white/[.16] font-bold" : "font-medium text-white/85 hover:bg-white/[.08]",
+                active ? "bg-white/[.16] font-bold" : "font-medium hover:bg-white/[.08]",
               )}
             >
-              <item.icon className="size-5 shrink-0" strokeWidth={active ? 2.1 : 1.8} />
-              <span className="flex-1 truncate">{item.label}</span>
+              <Icon className="size-5 shrink-0" strokeWidth={active ? 2.1 : 1.8} />
+              <span className="flex-1 truncate">{item.desktop?.label ?? item.label}</span>
               {count > 0 ? (
                 <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-accent-yellow px-1.5 text-xs leading-none font-bold text-ink-900">
                   {count > 99 ? "99+" : count}
@@ -329,12 +388,12 @@ function AdminSidebar({ user, counts }: { user: AdminShellUser; counts: Counts }
         })}
       </nav>
       <div className="mt-3 flex items-center gap-2.5 border-t border-white/[.18] px-2 pt-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/[.16] text-sm font-bold text-white">
-          {user.name.trim().charAt(0).toUpperCase() || "A"}
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white">
+          <UserIcon className="size-5 text-brand-600" strokeWidth={2} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-bold text-white">{user.name}</span>
-          <span className="truncate text-xs text-[#CFE4F6]">{user.email}</span>
+          <span className="truncate text-[13px] font-bold text-white">{user.name}</span>
+          <span className="truncate text-[11px] text-brand-300">{user.email}</span>
         </span>
         <button
           type="button"
@@ -435,7 +494,7 @@ export function AdminShell({
 
   return (
     <MenuContext.Provider value={() => setOpen(true)}>
-      <div className="flex flex-1 flex-col lg:flex-row">
+      <div data-admin-shell className="flex flex-1 flex-col lg:flex-row">
         <AdminSidebar user={user} counts={counts} />
         <main className={cn("flex flex-1 flex-col lg:min-w-0 lg:pb-0", showNav && "pb-[68px]")}>{children}</main>
       </div>

@@ -2,8 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ClockIcon, MapPinIcon, MinusIcon, PhoneIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
+import { adminContentClass, panelClass } from "@/components/desktop/admin-ui";
 import { AdminHeader } from "@/components/layout";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
@@ -24,10 +25,24 @@ const box = (bad?: boolean, focused?: boolean) =>
     bad ? "border-2 border-error" : focused ? "border-2 border-brand-600" : "border-[1.5px] border-ink-200 focus:border-2 focus:border-brand-600",
   );
 
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+function Field({
+  id,
+  label,
+  error,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-ink-900">{label}</span>
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <label htmlFor={id} className="text-[13px] font-medium text-ink-900 lg:leading-[1.35]">
+        {label}
+      </label>
       {children}
       {error ? (
         <p data-form-error className="text-xs font-medium text-error">
@@ -38,14 +53,14 @@ function Field({ label, error, children }: { label: string; error?: string; chil
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
   return (
     <>
-      <section className="flex flex-col gap-3 bg-white p-3">
-        <h2 className="text-[15px] font-bold text-ink-900">{title}</h2>
+      <section className={cn("flex flex-col gap-3 bg-white p-3 lg:gap-3.5", panelClass, className)}>
+        <h2 className="text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]">{title}</h2>
         {children}
       </section>
-      <div className="h-1.5 shrink-0" />
+      <div className="h-1.5 shrink-0 lg:hidden" />
     </>
   );
 }
@@ -58,7 +73,11 @@ export function StoreSettings() {
     return (
       <div className="flex flex-1 flex-col">
         <AdminHeader title="Pengaturan toko" backHref="/admin" />
-        <ErrorState onRetry={() => settings.refetch()} />
+        <div className={adminContentClass}>
+          <div className={panelClass}>
+            <ErrorState onRetry={() => settings.refetch()} />
+          </div>
+        </div>
       </div>
     );
   }
@@ -66,9 +85,15 @@ export function StoreSettings() {
     return (
       <div className="flex flex-1 flex-col">
         <AdminHeader title="Pengaturan toko" backHref="/admin" />
-        <div role="status" className="flex flex-col gap-1.5">
-          <Skeleton className="h-52 rounded-none" />
-          <Skeleton className="h-52 rounded-none" />
+        <div className={adminContentClass}>
+          <div
+            role="status"
+            aria-label="Memuat pengaturan"
+            className="flex flex-col gap-1.5 lg:flex-row lg:items-start lg:gap-5"
+          >
+            <Skeleton className="h-52 rounded-none lg:h-[322px] lg:flex-1 lg:rounded-[12px]" />
+            <Skeleton className="h-52 rounded-none lg:h-[364px] lg:flex-1 lg:rounded-[12px]" />
+          </div>
         </div>
       </div>
     );
@@ -95,6 +120,7 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
     ...initial,
     bankAccounts: initial.bankAccounts.length ? initial.bankAccounts : [{ bank: "", number: "", holder: "" }],
   });
+  const formId = useId();
   const [errors, setErrors] = useState<Errors>({});
   const scrollToError = useScrollToFormError();
   const [week, setWeek] = useState<WeekHours>(() => parseWeek(initial.openingHours));
@@ -132,150 +158,175 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
     update.mutate(result.data);
   }
 
+  const manyAccounts = values.bankAccounts.length > 1;
   const summary = values.openingHours ? summarizeWeek(parseWeek(values.openingHours)) : null;
   const stepBtn = "flex size-[34px] items-center justify-center text-brand-700 disabled:text-ink-300";
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px]">
+    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
       <AdminHeader title="Pengaturan toko" backHref="/admin" />
 
-      <Section title="Rekening tujuan transfer">
-        {values.bankAccounts.map((account, index) => (
-          <div key={index} className="flex flex-col gap-3">
-            {index > 0 ? (
-              <div className="flex items-center">
-                <p className="flex-1 text-[13px] font-bold text-ink-500">Rekening {index + 1}</p>
+      <div className={cn("flex flex-col", adminContentClass)}>
+        <div className="flex flex-col lg:grid lg:grid-cols-[525fr_567fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-[18px]">
+          <Section title="Rekening tujuan transfer" className="lg:relative">
+            {values.bankAccounts.map((account, index) => (
+              <div
+                key={index}
+                className={cn(
+                  "flex flex-col gap-3 lg:gap-3.5",
+                  manyAccounts && "lg:grid lg:grid-cols-2 lg:rounded-[10px] lg:border lg:border-ink-200 lg:p-3.5",
+                )}
+              >
+                {index > 0 ? (
+                  <div className="flex items-center lg:col-span-2">
+                    <p className="flex-1 text-[13px] font-bold text-ink-500">Rekening {index + 1}</p>
+                    <button
+                      type="button"
+                      aria-label={`Hapus rekening ${index + 1}`}
+                      onClick={() => patch({ bankAccounts: values.bankAccounts.filter((_, i) => i !== index) })}
+                      className="text-error lg:-my-1.5 lg:-mr-1.5 lg:flex lg:size-8 lg:items-center lg:justify-center lg:rounded-full lg:hover:bg-error-soft"
+                    >
+                      <Trash2Icon className="size-[18px]" />
+                    </button>
+                  </div>
+                ) : manyAccounts ? (
+                  <p className="hidden text-[13px] font-bold text-ink-500 lg:col-span-2 lg:block">Rekening 1</p>
+                ) : null}
+                <Field id={`${formId}-bank-${index}`} label="Nama bank" error={errors[`bankAccounts.${index}.bank`]}>
+                  <input
+                    id={`${formId}-bank-${index}`}
+                    className={cn(box(Boolean(errors[`bankAccounts.${index}.bank`])), "h-12")}
+                    value={account.bank}
+                    placeholder="Contoh: BCA"
+                    onChange={(e) => setAccount(index, "bank", e.target.value)}
+                  />
+                </Field>
+                <Field id={`${formId}-number-${index}`} label="Nomor rekening" error={errors[`bankAccounts.${index}.number`]}>
+                  <input
+                    inputMode="numeric"
+                    id={`${formId}-number-${index}`}
+                    className={cn(box(Boolean(errors[`bankAccounts.${index}.number`])), "h-12")}
+                    value={account.number}
+                    onChange={(e) => setAccount(index, "number", e.target.value)}
+                  />
+                </Field>
+                <Field
+                  id={`${formId}-holder-${index}`}
+                  label="Atas nama"
+                  error={errors[`bankAccounts.${index}.holder`]}
+                  className="lg:col-span-2"
+                >
+                  <input
+                    id={`${formId}-holder-${index}`}
+                    className={cn(box(Boolean(errors[`bankAccounts.${index}.holder`])), "h-12")}
+                    value={account.holder}
+                    onChange={(e) => setAccount(index, "holder", e.target.value)}
+                  />
+                </Field>
+              </div>
+            ))}
+            {values.bankAccounts.length < MAX_BANK_ACCOUNTS ? (
+              <button
+                type="button"
+                onClick={() => patch({ bankAccounts: [...values.bankAccounts, { bank: "", number: "", holder: "" }] })}
+                className="flex items-center gap-1.5 self-start text-[13px] font-bold text-brand-600 lg:absolute lg:top-[23px] lg:right-5"
+              >
+                <PlusIcon className="size-4" />
+                Tambah rekening
+              </button>
+            ) : null}
+            {errors.bankAccounts ? (
+              <p data-form-error className="text-xs font-medium text-error">
+                {errors.bankAccounts}
+              </p>
+            ) : null}
+          </Section>
+
+          <Section title="Kontak dan lokasi" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <Field id={`${formId}-address`} label="Alamat toko" error={errors.address}>
+              <div className={cn(box(Boolean(errors.address)), "flex items-start gap-2 py-3 lg:h-[90px] lg:items-center lg:py-0")}>
+                <MapPinIcon className="mt-0.5 size-5 lg:mt-0 shrink-0 text-ink-500" strokeWidth={1.8} />
+                <textarea
+                  id={`${formId}-address`}
+                  rows={2}
+                  className="lg:field-sizing-content lg:max-h-[82px] min-w-0 flex-1 resize-none bg-transparent outline-none placeholder:text-ink-500"
+                  value={values.address}
+                  onChange={(e) => patch({ address: e.target.value })}
+                />
+              </div>
+            </Field>
+            <Field id={`${formId}-phone`} label="Telepon" error={errors.phone}>
+              <div className={cn(box(Boolean(errors.phone)), "flex h-12 items-center gap-2")}>
+                <PhoneIcon className="size-5 shrink-0 text-ink-500" strokeWidth={1.8} />
+                <input
+                  id={`${formId}-phone`}
+                  type="tel"
+                  inputMode="tel"
+                  className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-500"
+                  value={values.phone}
+                  onChange={(e) => patch({ phone: e.target.value })}
+                />
+              </div>
+            </Field>
+            <Field id={`${formId}-hours`} label="Jam operasional" error={errors.openingHours}>
+              <button
+                id={`${formId}-hours`}
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setHoursOpen(true)}
+                className={cn(box(Boolean(errors.openingHours)), "flex h-12 items-center gap-2 text-left")}
+              >
+                <ClockIcon className="size-5 shrink-0 text-ink-500" strokeWidth={1.8} />
+                <span className="min-w-0 flex-1 truncate">{summary?.open || "Atur jam operasional"}</span>
+              </button>
+            </Field>
+          </Section>
+
+          <section className={cn("flex flex-col gap-2.5 bg-white p-3 lg:gap-3", panelClass)}>
+            <h2 className="text-[15px] font-bold text-ink-900 lg:text-[17px] lg:leading-[1.35]">Batas waktu pembayaran transfer</h2>
+            <div className="flex items-center gap-2 lg:gap-2.5">
+              <p className="text-sm text-ink-500 lg:flex-1">Batalkan pesanan setelah</p>
+              <div className="flex h-9 items-center overflow-hidden rounded-lg border-[1.5px] border-ink-200">
                 <button
                   type="button"
-                  aria-label={`Hapus rekening ${index + 1}`}
-                  onClick={() => patch({ bankAccounts: values.bankAccounts.filter((_, i) => i !== index) })}
-                  className="text-error"
+                  aria-label="Kurangi jam"
+                  className={stepBtn}
+                  disabled={values.paymentWindowHours <= 1}
+                  onClick={() => patch({ paymentWindowHours: values.paymentWindowHours - 1 })}
                 >
-                  <Trash2Icon className="size-[18px]" />
+                  <MinusIcon className="size-[18px]" strokeWidth={2} />
+                </button>
+                <span className="w-10 text-center lg:w-7 text-[15px] font-bold text-ink-900" aria-live="polite">
+                  {values.paymentWindowHours}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Tambah jam"
+                  className={stepBtn}
+                  disabled={values.paymentWindowHours >= 168}
+                  onClick={() => patch({ paymentWindowHours: values.paymentWindowHours + 1 })}
+                >
+                  <PlusIcon className="size-[18px]" strokeWidth={2} />
                 </button>
               </div>
+              <p className="text-sm font-medium text-ink-900">jam</p>
+            </div>
+            {errors.paymentWindowHours ? (
+              <p data-form-error className="text-xs font-medium text-error">
+                {errors.paymentWindowHours}
+              </p>
             ) : null}
-            <Field label="Nama bank" error={errors[`bankAccounts.${index}.bank`]}>
-              <input
-                className={cn(box(Boolean(errors[`bankAccounts.${index}.bank`])), "h-12")}
-                value={account.bank}
-                placeholder="Contoh: BCA"
-                onChange={(e) => setAccount(index, "bank", e.target.value)}
-              />
-            </Field>
-            <Field label="Nomor rekening" error={errors[`bankAccounts.${index}.number`]}>
-              <input
-                inputMode="numeric"
-                className={cn(box(Boolean(errors[`bankAccounts.${index}.number`])), "h-12")}
-                value={account.number}
-                onChange={(e) => setAccount(index, "number", e.target.value)}
-              />
-            </Field>
-            <Field label="Atas nama" error={errors[`bankAccounts.${index}.holder`]}>
-              <input
-                className={cn(box(Boolean(errors[`bankAccounts.${index}.holder`])), "h-12")}
-                value={account.holder}
-                onChange={(e) => setAccount(index, "holder", e.target.value)}
-              />
-            </Field>
-          </div>
-        ))}
-        {values.bankAccounts.length < MAX_BANK_ACCOUNTS ? (
-          <button
-            type="button"
-            onClick={() => patch({ bankAccounts: [...values.bankAccounts, { bank: "", number: "", holder: "" }] })}
-            className="flex items-center gap-1.5 self-start text-[13px] font-bold text-brand-600"
-          >
-            <PlusIcon className="size-4" />
-            Tambah rekening
-          </button>
-        ) : null}
-        {errors.bankAccounts ? (
-          <p data-form-error className="text-xs font-medium text-error">
-            {errors.bankAccounts}
-          </p>
-        ) : null}
-      </Section>
-
-      <Section title="Kontak dan lokasi">
-        <Field label="Alamat toko" error={errors.address}>
-          <div className={cn(box(Boolean(errors.address)), "flex items-start gap-2 py-3")}>
-            <MapPinIcon className="mt-0.5 size-5 shrink-0 text-ink-500" strokeWidth={1.8} />
-            <textarea
-              rows={2}
-              className="min-w-0 flex-1 resize-none bg-transparent outline-none placeholder:text-ink-500"
-              value={values.address}
-              onChange={(e) => patch({ address: e.target.value })}
-            />
-          </div>
-        </Field>
-        <Field label="Telepon" error={errors.phone}>
-          <div className={cn(box(Boolean(errors.phone)), "flex h-12 items-center gap-2")}>
-            <PhoneIcon className="size-5 shrink-0 text-ink-500" strokeWidth={1.8} />
-            <input
-              type="tel"
-              inputMode="tel"
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-500"
-              value={values.phone}
-              onChange={(e) => patch({ phone: e.target.value })}
-            />
-          </div>
-        </Field>
-        <Field label="Jam operasional" error={errors.openingHours}>
-          <button
-            type="button"
-            onClick={() => setHoursOpen(true)}
-            className={cn(box(Boolean(errors.openingHours)), "flex h-12 items-center gap-2 text-left")}
-          >
-            <ClockIcon className="size-5 shrink-0 text-ink-500" strokeWidth={1.8} />
-            <span className="min-w-0 flex-1 truncate">{summary?.open || "Atur jam operasional"}</span>
-          </button>
-        </Field>
-      </Section>
-
-      <section className="flex flex-col gap-2.5 bg-white p-3">
-        <h2 className="text-[15px] font-bold text-ink-900">Batas waktu pembayaran transfer</h2>
-        <div className="flex items-center gap-2">
-          <p className="text-sm text-ink-500">Batalkan pesanan setelah</p>
-          <div className="flex h-9 items-center overflow-hidden rounded-lg border-[1.5px] border-ink-200">
-            <button
-              type="button"
-              aria-label="Kurangi jam"
-              className={stepBtn}
-              disabled={values.paymentWindowHours <= 1}
-              onClick={() => patch({ paymentWindowHours: values.paymentWindowHours - 1 })}
-            >
-              <MinusIcon className="size-[18px]" strokeWidth={2} />
-            </button>
-            <span className="w-10 text-center text-[15px] font-bold text-ink-900" aria-live="polite">
-              {values.paymentWindowHours}
-            </span>
-            <button
-              type="button"
-              aria-label="Tambah jam"
-              className={stepBtn}
-              disabled={values.paymentWindowHours >= 168}
-              onClick={() => patch({ paymentWindowHours: values.paymentWindowHours + 1 })}
-            >
-              <PlusIcon className="size-[18px]" strokeWidth={2} />
-            </button>
-          </div>
-          <p className="text-sm font-medium text-ink-900">jam</p>
+            <p className="text-xs text-ink-500">Batas awalnya 24 jam. Kamu bisa mengubahnya sesuai kebutuhan toko.</p>
+          </section>
         </div>
-        {errors.paymentWindowHours ? (
-          <p data-form-error className="text-xs font-medium text-error">
-            {errors.paymentWindowHours}
-          </p>
-        ) : null}
-        <p className="text-xs text-ink-500">Batas awalnya 24 jam. Kamu bisa mengubahnya sesuai kebutuhan toko.</p>
-      </section>
 
-      <StickyBar>
-        <MButton size="lg" block loading={update.isPending} onClick={submit}>
-          <CheckIcon className="size-[18px]" />
-          Simpan pengaturan
-        </MButton>
-      </StickyBar>
+        <StickyBar className="lg:justify-end">
+          <MButton size="lg" block loading={update.isPending} onClick={submit} className="lg:w-60">
+            <CheckIcon className="size-[18px]" />
+            Simpan pengaturan
+          </MButton>
+        </StickyBar>
+      </div>
 
       <SheetRoot open={hoursOpen} onOpenChange={setHoursOpen}>
         <BottomSheet title="Jam operasional">

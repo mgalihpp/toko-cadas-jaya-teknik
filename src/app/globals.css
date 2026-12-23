@@ -217,6 +217,27 @@
   border: 3px solid #0c63a8;
 }
 
+/* Bagian selebar layar di dalam konten 1200px (desktop). Isinya tetap sejajar konten. */
+@media (min-width: 1024px) {
+  body { overflow-x: clip; }
+  .cjt-full-bleed {
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+  }
+  /* Toast desktop: tengah bawah di toko, kanan bawah di admin. */
+  .toaster {
+    --width: 520px !important;
+    --border-radius: 12px !important;
+    bottom: 40px !important;
+  }
+  body:has([data-admin-shell]) .toaster {
+    --width: 420px !important;
+    right: 28px !important;
+    left: auto !important;
+    transform: none !important;
+  }
+}
+
 @keyframes cjt-fall {
   0% { transform: translateY(-20px) rotate(0); opacity: 0; }
   15% { opacity: 1; }

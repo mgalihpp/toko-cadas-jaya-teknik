@@ -17,10 +17,9 @@ export { ProductDetailView } from "./components/product-detail-view";
 export {
   CatalogSkeleton,
   ProductCardSkeleton,
-  ProductDetailSkeleton,
   ProductGridSkeleton,
 } from "./components/skeletons";
-export { CatalogLoadError, ProductNotFound } from "./components/status-views";
+export { CatalogLoadError } from "./components/status-views";
 export { useAddToCart } from "./hooks/use-add-to-cart";
 export {
   catalogHref,

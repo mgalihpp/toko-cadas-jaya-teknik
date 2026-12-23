@@ -10,7 +10,7 @@ function messages(input: unknown) {
 }
 
 test("rating kosong atau di luar 1-5 memakai pesan desain", () => {
-  const expected = "Pilih rating 1 sampai 5 sebelum mengirim.";
+  const expected = "Pilih jumlah bintang 1 sampai 5 sebelum mengirim.";
   assert.deepEqual(messages({ orderItemId, comment: "" }), [expected]);
   assert.deepEqual(messages({ orderItemId, rating: 0, comment: "" }), [expected]);
   assert.deepEqual(messages({ orderItemId, rating: 6, comment: "" }), [expected]);

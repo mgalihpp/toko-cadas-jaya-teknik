@@ -1,10 +1,32 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { endOfDay, startOfDay } from "date-fns";
-import { BanknoteIcon, LandmarkIcon, SlidersHorizontalIcon, WalletIcon, XIcon } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { endOfMonth, format } from "date-fns";
+import { id as localeId } from "date-fns/locale";
+import {
+  BanknoteIcon,
+  DownloadIcon,
+  LandmarkIcon,
+  ReceiptTextIcon,
+  SlidersHorizontalIcon,
+  WalletIcon,
+  XIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { toast } from "sonner";
+import {
+  AdminCell,
+  AdminRow,
+  AdminTable,
+  adminContentClass,
+  adminTopActionClass,
+  KpiCard,
+  panelClass,
+} from "@/components/desktop/admin-ui";
+import { DesktopPagination } from "@/components/desktop/pagination";
+import { DesktopSelect } from "@/components/desktop/select";
+import { useIsDesktop } from "@/components/desktop/use-is-desktop";
 import { AdminHeader, AdminHeaderAction } from "@/components/layout";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
@@ -15,15 +37,35 @@ import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { PAYMENT_STATUS_LABEL } from "../../admin-orders/labels";
 import type { PaymentStatus } from "../../admin-orders/types";
+import { compactRupiah } from "../../admin-reports/compact-rupiah";
+import { DateRangePicker, monthToDate, type DateRangeValue } from "../../admin-reports/components/period-pickers";
+import { jakartaDayEnd, jakartaDayStart, jakartaToday, parseYmd, rangeLabel, toYmd } from "../../admin-reports/jakarta";
+import { buildXlsx, downloadBlob } from "../../admin-reports/xlsx";
 
-type Chip = "semua" | "transfer" | "tunai" | "diterima" | "ditolak";
-const CHIPS: { value: Chip; label: string }[] = [
+type Method = "semua" | "transfer" | "tunai";
+type Status = "semua" | PaymentStatus;
+
+const METHODS: { value: Method; label: string }[] = [
+  { value: "semua", label: "Semua metode" },
+  { value: "transfer", label: "Transfer" },
+  { value: "tunai", label: "Tunai" },
+];
+const STATUSES: { value: Status; label: string }[] = [
+  { value: "semua", label: "Semua status" },
+  { value: "menunggu", label: PAYMENT_STATUS_LABEL.menunggu },
+  { value: "diterima", label: PAYMENT_STATUS_LABEL.diterima },
+  { value: "ditolak", label: PAYMENT_STATUS_LABEL.ditolak },
+];
+
+const PAGE_SIZE = 20;
+
+const CHIPS = [
   { value: "semua", label: "Semua" },
   { value: "transfer", label: "Transfer" },
   { value: "tunai", label: "Tunai" },
   { value: "diterima", label: "Diterima" },
   { value: "ditolak", label: "Ditolak" },
-];
+] as const;
 
 const STATUS_TONE: Record<PaymentStatus, string> = {
   menunggu: "bg-warning-soft text-warning",
@@ -32,6 +74,7 @@ const STATUS_TONE: Record<PaymentStatus, string> = {
 };
 
 const stamp = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
   day: "numeric",
   month: "short",
   hour: "2-digit",
@@ -39,28 +82,140 @@ const stamp = new Intl.DateTimeFormat("id-ID", {
   hourCycle: "h23",
 });
 
-function compactRupiah(value: number) {
-  if (value >= 1_000_000) return `Rp${(value / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
-  if (value >= 1_000) return `Rp${Math.round(value / 1_000)} rb`;
-  return `Rp${value}`;
+const exportStamp = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Jakarta",
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+const methodLabel = (method: "transfer" | "tunai") => (method === "transfer" ? "Transfer" : "Tunai");
+const stampLabel = (date: Date) => stamp.format(new Date(date)).replace(":", ".");
+
+/** "Desember 2026" kalau rentangnya bulan itu sampai akhir atau sampai hari ini, selain itu tulis rentangnya. */
+function periodName({ from, to }: DateRangeValue) {
+  const start = parseYmd(from);
+  if (!start || !to) return rangeLabel(from, to);
+  const wholeMonth = from.endsWith("-01") && (to === toYmd(endOfMonth(start)) || to === toYmd(jakartaToday()));
+  return wholeMonth && from.slice(0, 7) === to.slice(0, 7)
+    ? format(start, "MMMM yyyy", { locale: localeId })
+    : rangeLabel(from, to);
+}
+
+type Filters = { method?: string; status?: string; from?: Date; to?: Date };
+const filterKey = (f?: Filters) => JSON.stringify([f?.method, f?.status, f?.from, f?.to]);
+
+function StatusPill({ status }: { status: PaymentStatus }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-md px-2 py-[3px] text-[11px] leading-[1.2] font-bold whitespace-nowrap",
+        STATUS_TONE[status],
+      )}
+    >
+      {PAYMENT_STATUS_LABEL[status]}
+    </span>
+  );
 }
 
 export function TransactionList() {
   const trpc = useTRPC();
-  const [chip, setChip] = useState<Chip>("semua");
+  const queryClient = useQueryClient();
+  const isDesktop = useIsDesktop();
+  const [method, setMethod] = useState<Method>("semua");
+  const [status, setStatus] = useState<Status>("semua");
+  const [pickedRange, setPickedRange] = useState<DateRangeValue | null>(null);
+  const [page, setPage] = useState(1);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [exporting, setExporting] = useState(false);
 
+  // Sebelum dipilih: desktop membuka bulan berjalan, HP menampilkan semua tanggal.
+  const range = pickedRange ?? (isDesktop ? monthToDate() : { from: "", to: "" });
   const filters = {
-    method: chip === "transfer" || chip === "tunai" ? chip : undefined,
-    status: chip === "diterima" || chip === "ditolak" ? chip : undefined,
-    from: from ? startOfDay(new Date(from)) : undefined,
-    to: to ? endOfDay(new Date(to)) : undefined,
-  } as const;
-  const list = useQuery(trpc.admin.finance.transactions.queryOptions({ ...filters, pageSize: 100 }));
-  const received = (list.data?.items ?? []).filter((t) => t.status === "diterima").reduce((s, t) => s + t.amount, 0);
-  const dateActive = Boolean(from || to);
+    method: method === "semua" ? undefined : method,
+    status: status === "semua" ? undefined : status,
+    from: range.from ? jakartaDayStart(range.from) : undefined,
+    to: range.to ? jakartaDayEnd(range.to) : undefined,
+  };
+  const list = useQuery(
+    trpc.admin.finance.transactions.queryOptions(
+      { ...filters, ...(isDesktop ? { page, pageSize: PAGE_SIZE } : { pageSize: 100 }) },
+      {
+        // Data lama hanya ditahan saat pindah halaman. Kalau filternya berganti, angka lama jadi menyesatkan.
+        placeholderData: (previous, previousQuery) =>
+          previousQuery && filterKey(previousQuery.queryKey[1]?.input as Filters | undefined) === filterKey(filters) ? previous : undefined,
+      },
+    ),
+  );
+  const summary = list.data?.summary;
+  const total = summary?.total ?? 0;
+  const transferShare = total > 0 ? Math.round(((summary?.transfer ?? 0) / total) * 100) : 0;
+  const cashShare = total > 0 ? 100 - transferShare : 0;
+  const dateActive = Boolean(range.from || range.to);
+
+  function filterBy(change: () => void) {
+    change();
+    setPage(1);
+  }
+
+  function pickChip(value: (typeof CHIPS)[number]["value"]) {
+    filterBy(() => {
+      setMethod(value === "transfer" || value === "tunai" ? value : "semua");
+      setStatus(value === "diterima" || value === "ditolak" ? value : "semua");
+    });
+  }
+
+  function isChipActive(value: (typeof CHIPS)[number]["value"]) {
+    return value === "semua" ? method === "semua" && status === "semua" : value === method || value === status;
+  }
+
+  async function exportRows() {
+    setExporting(true);
+    try {
+      const load = (n: number) =>
+        queryClient.fetchQuery(
+          trpc.admin.finance.transactions.queryOptions({ ...filters, page: n, pageSize: 100 }, { staleTime: 0 }),
+        );
+      const first = await load(1);
+      const items = new Map(first.items.map((t) => [t.id, t]));
+      for (let n = 2; n <= first.pageCount; n++) for (const t of (await load(n)).items) items.set(t.id, t);
+      if (items.size === 0) {
+        toast.info("Tidak ada transaksi untuk diekspor.");
+        return;
+      }
+      const suffix = range.from || range.to ? `${range.from || "awal"}-sampai-${range.to || "kini"}` : "semua";
+      downloadBlob(
+        `transaksi-${suffix}.xlsx`,
+        buildXlsx("Transaksi", [
+          [
+            "Pesanan",
+            "Pelanggan",
+            "Metode",
+            "Tanggal (WIB)",
+            "Nominal (Rp)",
+            "Status",
+            "Dikonfirmasi (WIB)",
+            "Dikonfirmasi oleh",
+            "Catatan",
+          ],
+          ...[...items.values()].map((t) => [
+            t.orderCode,
+            t.customerName,
+            methodLabel(t.method),
+            exportStamp.format(new Date(t.createdAt)),
+            t.amount,
+            PAYMENT_STATUS_LABEL[t.status],
+            t.confirmedAt ? exportStamp.format(new Date(t.confirmedAt)) : "",
+            t.confirmedByName ?? "",
+            t.ownerNote ?? "",
+          ]),
+        ]),
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Ekspor gagal. Coba lagi.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="flex flex-1 flex-col">
@@ -72,85 +227,193 @@ export function TransactionList() {
             {dateActive ? <span className="absolute top-2 right-2 size-2.5 rounded-full bg-accent-yellow" /> : null}
           </AdminHeaderAction>
         }
-      />
-      <div className="grid grid-cols-2 gap-2.5 bg-white p-3">
-        <div className="flex flex-col gap-0.5 rounded-[10px] bg-success-soft px-3 py-2.5">
-          <p className="text-xs text-ink-500">Total diterima</p>
-          <p className="text-xl font-bold text-success">{compactRupiah(received).replace(".", ",")}</p>
-        </div>
-        <div className="flex flex-col gap-0.5 rounded-[10px] bg-brand-100 px-3 py-2.5">
-          <p className="text-xs text-ink-500">Transaksi</p>
-          <p className="text-xl font-bold text-brand-700">{list.data?.total ?? 0}</p>
-        </div>
-      </div>
-      <div className="cjt-no-scrollbar flex gap-2 overflow-x-auto border-b border-ink-200 bg-white px-3 pb-2.5">
-        {CHIPS.map((c) => (
-          <button
-            key={c.value}
-            type="button"
-            aria-pressed={chip === c.value}
-            onClick={() => setChip(c.value)}
-            className={cn(
-              "inline-flex h-[34px] shrink-0 items-center rounded-[17px] border-[1.5px] px-3.5 text-[13px] font-bold",
-              chip === c.value ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-900",
-            )}
+        desktopActions={
+          <MButton
+            variant="outline"
+            className={adminTopActionClass}
+            loading={exporting}
+            disabled={!list.data || total === 0}
+            onClick={exportRows}
           >
-            {c.label}
-          </button>
-        ))}
-      </div>
+            {exporting ? null : <DownloadIcon className="size-[18px]" strokeWidth={2} />}
+            Ekspor
+          </MButton>
+        }
+      />
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        <div className="hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
+          {summary ? (
+            <>
+              <KpiCard
+                icon={BanknoteIcon}
+                tone="green"
+                label="Total diterima"
+                value={compactRupiah(summary.received)}
+                hint={periodName(range)}
+              />
+              <KpiCard
+                icon={ReceiptTextIcon}
+                tone="blue"
+                label="Transaksi"
+                value={total}
+                hint={`Rata-rata ${compactRupiah(summary.average)}`}
+              />
+              <KpiCard
+                icon={LandmarkIcon}
+                tone="blue"
+                label="Via transfer"
+                value={summary.transfer}
+                hint={`${transferShare}% transaksi`}
+              />
+              <KpiCard
+                icon={BanknoteIcon}
+                tone="yellow"
+                label="Via tunai"
+                value={summary.cash}
+                hint={`${cashShare}% transaksi`}
+              />
+            </>
+          ) : list.isPending ? (
+            [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] flex-1 rounded-xl" />)
+          ) : null}
+        </div>
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <DesktopSelect
+            label="Metode"
+            value={method}
+            options={METHODS}
+            onChange={(value) => filterBy(() => setMethod(value))}
+            className="min-w-[150px]"
+          />
+          <DesktopSelect
+            label="Status"
+            value={status}
+            options={STATUSES}
+            onChange={(value) => filterBy(() => setStatus(value))}
+            className="min-w-[150px]"
+          />
+          <DateRangePicker allowAll value={range} onChange={(value) => filterBy(() => setPickedRange(value))} />
+        </div>
 
-      {list.isPending ? (
-        <div role="status" className="flex flex-col">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-2.5 border-b border-ink-200 bg-white p-3">
-              <Skeleton className="size-10 rounded-full" />
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Skeleton className="h-3.5 w-24" />
-                <Skeleton className="h-3 w-36" />
-              </div>
-              <Skeleton className="h-4 w-20" />
-            </div>
+        <div className="grid grid-cols-2 gap-2.5 bg-white p-3 lg:hidden">
+          <div className="flex flex-col gap-0.5 rounded-[10px] bg-success-soft px-3 py-2.5">
+            <p className="text-xs text-ink-500">Total diterima</p>
+            <p className="text-xl font-bold text-success">{compactRupiah(summary?.received ?? 0)}</p>
+          </div>
+          <div className="flex flex-col gap-0.5 rounded-[10px] bg-brand-100 px-3 py-2.5">
+            <p className="text-xs text-ink-500">Transaksi</p>
+            <p className="text-xl font-bold text-brand-700">{total}</p>
+          </div>
+        </div>
+        <div className="cjt-no-scrollbar flex gap-2 overflow-x-auto border-b border-ink-200 bg-white px-3 pb-2.5 lg:hidden">
+          {CHIPS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              aria-pressed={isChipActive(c.value)}
+              onClick={() => pickChip(c.value)}
+              className={cn(
+                "inline-flex h-[34px] shrink-0 items-center rounded-[17px] border-[1.5px] px-3.5 text-[13px] font-bold",
+                isChipActive(c.value) ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-900",
+              )}
+            >
+              {c.label}
+            </button>
           ))}
         </div>
-      ) : list.isError ? (
-        <ErrorState description={list.error.message} onRetry={() => list.refetch()} />
-      ) : list.data.items.length === 0 ? (
-        <EmptyState icon={WalletIcon} title="Belum ada transaksi" description="Pembayaran yang masuk akan tercatat di sini." />
-      ) : (
-        <ul>
-          {list.data.items.map((t) => (
-            <li key={t.id} className="border-b border-ink-200 bg-white">
-              <Link href={`/admin/pesanan/${t.orderCode}`} className="flex items-center gap-2.5 p-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100">
-                  {t.method === "transfer" ? (
-                    <LandmarkIcon className="size-5 text-brand-600" strokeWidth={1.8} />
-                  ) : (
-                    <BanknoteIcon className="size-5 text-brand-600" strokeWidth={1.8} />
-                  )}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <p className="text-sm font-bold text-ink-900">{t.orderCode}</p>
-                  <p className="text-xs text-ink-500">
-                    {t.method === "transfer" ? "Transfer" : "Tunai"} · {stamp.format(new Date(t.createdAt)).replace(":", ".")}
-                  </p>
+
+        {list.isPending ? (
+          <div role="status" aria-label="Memuat transaksi" className="flex flex-col lg:overflow-hidden lg:rounded-[12px] lg:border lg:border-ink-200">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-2.5 border-b border-ink-200 bg-white p-3">
+                <Skeleton className="size-10 rounded-full" />
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-3 w-36" />
                 </div>
-                <div className="flex flex-col items-end gap-[3px]">
-                  <p className="text-sm font-bold text-ink-900">{formatRupiah(t.amount)}</p>
-                  <span
-                    className={cn(
-                      "inline-flex rounded-md px-2 py-[3px] text-[11px] leading-[1.2] font-bold",
-                      STATUS_TONE[t.status],
+                <Skeleton className="h-4 w-20" />
+              </div>
+            ))}
+          </div>
+        ) : list.isError ? (
+          <div className={panelClass}>
+            <ErrorState description={list.error.message} onRetry={() => list.refetch()} />
+          </div>
+        ) : list.data.items.length === 0 ? (
+          <div className={panelClass}>
+            <EmptyState
+              icon={WalletIcon}
+              title="Belum ada transaksi"
+              description={
+                isDesktop
+                  ? "Tidak ada pembayaran yang cocok dengan pilihan ini. Coba ubah metode, status, atau tanggalnya."
+                  : "Pembayaran yang masuk akan tercatat di sini."
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <AdminTable
+              label="Daftar transaksi"
+              columns="minmax(165px,1fr) 1fr 1.4fr 1.2fr 1fr"
+              head={["Pesanan", "Metode", "Tanggal", "Nominal", "Status"]}
+            >
+              {list.data.items.map((t) => (
+                <AdminRow key={t.id} className={cn("relative hover:bg-ink-50", list.isPlaceholderData && "opacity-60")}>
+                  <AdminCell className="truncate font-bold">
+                    <Link
+                      href={`/admin/pesanan/${t.orderCode}`}
+                      title={t.orderCode}
+                      className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-600"
+                    >
+                      {t.orderCode}
+                    </Link>
+                  </AdminCell>
+                  <AdminCell className="flex items-center gap-2">
+                    {t.method === "transfer" ? (
+                      <LandmarkIcon className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.8} />
+                    ) : (
+                      <BanknoteIcon className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.8} />
                     )}
-                  >
-                    {PAYMENT_STATUS_LABEL[t.status]}
-                  </span>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+                    {methodLabel(t.method)}
+                  </AdminCell>
+                  <AdminCell className="text-ink-500">{stampLabel(t.createdAt)}</AdminCell>
+                  <AdminCell className="font-bold">{formatRupiah(t.amount)}</AdminCell>
+                  <AdminCell className="flex">
+                    <StatusPill status={t.status} />
+                  </AdminCell>
+                </AdminRow>
+              ))}
+            </AdminTable>
+            <DesktopPagination page={page} pageCount={list.data.pageCount} onPageChange={setPage} />
+            <ul className="lg:hidden">
+              {list.data.items.map((t) => (
+                <li key={t.id} className="border-b border-ink-200 bg-white">
+                  <Link href={`/admin/pesanan/${t.orderCode}`} className="flex items-center gap-2.5 p-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100">
+                      {t.method === "transfer" ? (
+                        <LandmarkIcon className="size-5 text-brand-600" strokeWidth={1.8} />
+                      ) : (
+                        <BanknoteIcon className="size-5 text-brand-600" strokeWidth={1.8} />
+                      )}
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <p className="text-sm font-bold text-ink-900">{t.orderCode}</p>
+                      <p className="text-xs text-ink-500">
+                        {methodLabel(t.method)} · {stampLabel(t.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-[3px]">
+                      <p className="text-sm font-bold text-ink-900">{formatRupiah(t.amount)}</p>
+                      <StatusPill status={t.status} />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
 
       <SheetRoot open={filterOpen} onOpenChange={setFilterOpen}>
         <BottomSheet title="Filter transaksi">
@@ -163,16 +426,16 @@ export function TransactionList() {
           <div className="grid grid-cols-2 gap-2.5 px-4 py-1">
             {(
               [
-                ["Dari tanggal", from, setFrom],
-                ["Sampai tanggal", to, setTo],
+                ["Dari tanggal", "from"],
+                ["Sampai tanggal", "to"],
               ] as const
-            ).map(([label, value, set]) => (
+            ).map(([label, key]) => (
               <label key={label} className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-900">
                 {label}
                 <input
                   type="date"
-                  value={value}
-                  onChange={(e) => set(e.target.value)}
+                  value={range[key]}
+                  onChange={(e) => filterBy(() => setPickedRange({ ...range, [key]: e.target.value }))}
                   className="h-12 rounded-[10px] border-[1.5px] border-ink-200 px-3 text-sm font-normal"
                 />
               </label>
@@ -183,10 +446,7 @@ export function TransactionList() {
               variant="outline"
               size="lg"
               className="w-[110px]"
-              onClick={() => {
-                setFrom("");
-                setTo("");
-              }}
+              onClick={() => filterBy(() => setPickedRange(null))}
             >
               Reset
             </MButton>

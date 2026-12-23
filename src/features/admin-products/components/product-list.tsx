@@ -1,11 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, EyeIcon, EyeOffIcon, PackageIcon, PencilIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { adminContentClass } from "@/components/desktop/admin-ui";
+import { DesktopPagination } from "@/components/desktop/pagination";
+import { DesktopSelect } from "@/components/desktop/select";
+import { useIsDesktop } from "@/components/desktop/use-is-desktop";
 import { AdminHeader, AdminHeaderAction } from "@/components/layout";
-import { MLink } from "@/components/mobile/m-button";
+import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { SwipeRow } from "@/components/mobile/swipe-row";
 import { EmptyState, ErrorState } from "@/components/shared";
@@ -14,65 +18,122 @@ import { ProductBadge } from "@/features/catalog";
 import { ProductThumb } from "@/features/cart";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useDebouncedValue } from "../hooks/use-debounced-value";
 import { useTRPC } from "@/trpc/client";
-import { useSetProductActive } from "../hooks/use-product-mutations";
+import {
+  CONDITION_OPTIONS,
+  STATUS_INPUT,
+  STATUS_OPTIONS,
+  useProductFilters,
+  type ConditionFilter,
+  type StatusFilter,
+} from "../hooks/use-product-filters";
+import { useSetProductActive, useSetProductsActive } from "../hooks/use-product-mutations";
+import { DeleteProductDialog } from "./delete-product-dialog";
+import { ProductTable, ProductTableSkeleton, type ProductRow } from "./product-table";
 
-type Filter = "semua" | "aktif" | "nonaktif" | "menipis" | "bekas";
+const DESKTOP_PAGE_SIZE = 7;
 
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "semua", label: "Semua" },
-  { value: "aktif", label: "Aktif" },
-  { value: "nonaktif", label: "Nonaktif" },
-  { value: "menipis", label: "Stok menipis" },
-  { value: "bekas", label: "Bekas" },
+/** Satu baris filter HP mewakili gabungan status dan kondisi di desktop. */
+const PHONE_FILTERS: { label: string; status: StatusFilter; condition: ConditionFilter }[] = [
+  { label: "Semua", status: "semua", condition: "semua" },
+  { label: "Aktif", status: "aktif", condition: "semua" },
+  { label: "Nonaktif", status: "nonaktif", condition: "semua" },
+  { label: "Stok menipis", status: "menipis", condition: "semua" },
+  { label: "Bekas", status: "semua", condition: "bekas" },
 ];
 
-const FILTER_INPUT = {
-  semua: {},
-  aktif: { isActive: true },
-  nonaktif: { isActive: false },
-  menipis: { lowStock: true },
-  bekas: { condition: "bekas" as const },
-} satisfies Record<Filter, object>;
+const listInput = (status: StatusFilter, condition: ConditionFilter) => ({
+  ...STATUS_INPUT[status],
+  condition: condition === "semua" ? undefined : condition,
+});
 
 export function ProductList() {
-  const trpc = useTRPC();
-  const [filter, setFilter] = useState<Filter>("semua");
-  const [searching, setSearching] = useState(false);
-  const [q, setQ] = useState("");
-  const search = useDebouncedValue(q.trim());
-  const setActive = useSetProductActive();
-
-  const products = useQuery(
-    trpc.admin.products.list.queryOptions({ ...FILTER_INPUT[filter], q: search || undefined, pageSize: 100 }),
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-1 flex-col">
+          <AdminHeader title="Produk" />
+          <div className={adminContentClass}>
+            <ListSkeleton />
+          </div>
+        </div>
+      }
+    >
+      <ProductListContent />
+    </Suspense>
   );
-  const counts = {
-    semua: useQuery(trpc.admin.products.list.queryOptions({ ...FILTER_INPUT.semua, pageSize: 1 })).data?.total,
-    aktif: useQuery(trpc.admin.products.list.queryOptions({ ...FILTER_INPUT.aktif, pageSize: 1 })).data?.total,
-    nonaktif: useQuery(trpc.admin.products.list.queryOptions({ ...FILTER_INPUT.nonaktif, pageSize: 1 })).data?.total,
-    menipis: useQuery(trpc.admin.products.list.queryOptions({ ...FILTER_INPUT.menipis, pageSize: 1 })).data?.total,
-    bekas: useQuery(trpc.admin.products.list.queryOptions({ ...FILTER_INPUT.bekas, pageSize: 1 })).data?.total,
-  };
+}
+
+function ProductListContent() {
+  const trpc = useTRPC();
+  const isDesktop = useIsDesktop();
+  const { q, text, setText, categoryId, condition, status, page, setFilters, setPage } = useProductFilters();
+  const [searching, setSearching] = useState(Boolean(q));
+  const [deleting, setDeleting] = useState<ProductRow | null>(null);
+  const [selection, setSelection] = useState<{ scope: string; ids: string[] }>({ scope: "", ids: [] });
+  const setActive = useSetProductActive();
+  const setManyActive = useSetProductsActive();
+
+  const products = useQuery({
+    ...trpc.admin.products.list.queryOptions({
+      ...listInput(status, condition),
+      categoryId,
+      q: q || undefined,
+      ...(isDesktop ? { page, pageSize: DESKTOP_PAGE_SIZE } : { pageSize: 100 }),
+    }),
+    placeholderData: isDesktop ? keepPreviousData : undefined,
+  });
+  const categories = useQuery(trpc.admin.categories.list.queryOptions(undefined, { enabled: isDesktop }));
+  const count = (i: number) =>
+    trpc.admin.products.list.queryOptions(
+      { ...listInput(PHONE_FILTERS[i].status, PHONE_FILTERS[i].condition), pageSize: 1 },
+      { enabled: !isDesktop },
+    );
+  const counts = [useQuery(count(0)), useQuery(count(1)), useQuery(count(2)), useQuery(count(3)), useQuery(count(4))].map(
+    (query) => query.data?.total,
+  );
+
+  const items = products.data?.items ?? [];
+  const total = products.data?.total ?? 0;
+  const pageCount = products.data?.pageCount ?? 1;
+  const firstRow = ((products.data?.page ?? 1) - 1) * DESKTOP_PAGE_SIZE + 1;
+  const filtered = Boolean(q || categoryId) || status !== "semua" || condition !== "semua";
+  const hasSearch = searching || Boolean(text);
+
+  // Baris terakhir di halaman terakhir bisa hilang setelah dihapus atau disembunyikan.
+  const beyondLastPage = isDesktop && products.isSuccess && !products.isPlaceholderData && page > Math.max(1, pageCount);
+  useEffect(() => {
+    if (beyondLastPage) setPage(Math.max(1, pageCount));
+  });
+
+  // Pilihan hanya berlaku untuk hasil yang sedang tampil, jadi tidak ada baris tersembunyi yang ikut berubah.
+  const scope = JSON.stringify([q, categoryId, condition, status, page]);
+  const selected = selection.scope === scope ? items.filter((p) => selection.ids.includes(p.id)).map((p) => p.id) : [];
+  const toggleSelected = (id: string) =>
+    setSelection({ scope, ids: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
+  const clearSelection = () => setSelection({ scope, ids: [] });
+  const applyToSelected = (isActive: boolean) =>
+    setManyActive.mutate({ ids: selected, isActive }, { onSuccess: clearSelection });
+  const bulkPending = (isActive: boolean) => setManyActive.isPending && setManyActive.variables.isActive === isActive;
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px]">
+    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
       <AdminHeader
         title="Produk"
         right={
           <AdminHeaderAction
-            label={searching ? "Tutup pencarian" : "Cari"}
+            label={hasSearch ? "Tutup pencarian" : "Cari"}
             onClick={() => {
-              if (searching) setQ("");
-              setSearching((s) => !s);
+              if (hasSearch) setText("");
+              setSearching(!hasSearch);
             }}
           >
-            {searching ? <XIcon className="size-6" strokeWidth={1.8} /> : <SearchIcon className="size-6" strokeWidth={1.8} />}
+            {hasSearch ? <XIcon className="size-6" strokeWidth={1.8} /> : <SearchIcon className="size-6" strokeWidth={1.8} />}
           </AdminHeaderAction>
         }
       />
-      {searching ? (
-        <div className="border-b border-ink-200 bg-white px-3 py-2">
+      {hasSearch ? (
+        <div className="border-b border-ink-200 bg-white px-3 py-2 lg:hidden">
           <div className="flex h-11 items-center gap-2 rounded-[10px] bg-ink-50 px-3">
             <SearchIcon className="size-5 text-brand-600" strokeWidth={2} />
             <input
@@ -80,127 +141,231 @@ export function ProductList() {
               type="search"
               aria-label="Cari produk"
               placeholder="Cari nama atau SKU"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+              maxLength={100}
+              value={text}
+              onChange={(e) => {
+                setSearching(true);
+                setText(e.target.value);
+              }}
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-500"
             />
           </div>
         </div>
       ) : null}
-      <div className="cjt-no-scrollbar flex gap-2 overflow-x-auto border-b border-ink-200 bg-white px-3 py-2.5">
-        {FILTERS.map((f) => {
-          const active = filter === f.value;
+      <div className="cjt-no-scrollbar flex gap-2 overflow-x-auto border-b border-ink-200 bg-white px-3 py-2.5 lg:hidden">
+        {PHONE_FILTERS.map((f, i) => {
+          const active = !categoryId && status === f.status && condition === f.condition;
           return (
             <button
-              key={f.value}
+              key={f.label}
               type="button"
               aria-pressed={active}
-              onClick={() => setFilter(f.value)}
+              onClick={() => setFilters({ status: f.status, kondisi: f.condition, kategori: null })}
               className={cn(
                 "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[17px] border-[1.5px] px-3.5 text-[13px] font-bold whitespace-nowrap",
                 active ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-900",
               )}
             >
               {f.label}
-              {counts[f.value] !== undefined ? <span className="font-medium opacity-80">{counts[f.value]}</span> : null}
+              {counts[i] !== undefined ? <span className="font-medium opacity-80">{counts[i]}</span> : null}
             </button>
           );
         })}
       </div>
 
-      {products.isPending ? (
-        <ListSkeleton />
-      ) : products.isError ? (
-        <ErrorState description={products.error.message} onRetry={() => products.refetch()} />
-      ) : products.data.items.length === 0 ? (
-        <EmptyState
-          icon={PackageIcon}
-          title={search || filter !== "semua" ? "Produk tidak ditemukan" : "Belum ada produk"}
-          description={
-            search || filter !== "semua"
-              ? "Coba ubah kata kunci atau filter."
-              : "Tambahkan produk pertama untuk ditampilkan di katalog."
-          }
-        />
-      ) : (
-        <ul>
-          {products.data.items.map((p) => (
-            <li key={p.id} className="border-b border-ink-200 bg-white">
-              <SwipeRow
-                actionWidth={168}
-                actions={
-                  <>
-                    <Link
-                      href={`/admin/produk/${p.id}`}
-                      className="flex flex-1 flex-col items-center justify-center gap-1 bg-brand-600 text-xs font-bold text-white"
-                    >
-                      <PencilIcon className="size-5" />
-                      Ubah
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={setActive.isPending}
-                      onClick={() => setActive.mutate({ id: p.id, isActive: !p.isActive })}
-                      className="flex flex-1 flex-col items-center justify-center gap-1 bg-warning text-xs font-bold text-white"
-                    >
-                      {p.isActive ? <EyeOffIcon className="size-5" /> : <EyeIcon className="size-5" />}
-                      {p.isActive ? "Nonaktifkan" : "Aktifkan"}
-                    </button>
-                  </>
-                }
-              >
-                <Link href={`/admin/produk/${p.id}`} className="flex items-center gap-3 p-3">
-                  <ProductThumb src={p.thumbnailUrl} alt="" className="size-[60px] rounded-[10px]" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="line-clamp-2 text-sm font-medium text-ink-900">{p.name}</p>
-                    <div className="flex items-center gap-1.5">
-                      <ProductBadge kind={p.condition} />
-                      <span
-                        className={cn(
-                          "inline-flex rounded-md px-2 py-[3px] text-[11px] leading-[1.2] font-bold",
-                          p.isActive ? "bg-success-soft text-success" : "bg-ink-100 text-ink-500",
-                        )}
-                      >
-                        {p.isActive ? "Aktif" : "Nonaktif"}
-                      </span>
-                      <span className={cn("text-xs font-medium", p.condition === "bekas" ? "text-warning" : "text-ink-500")}>
-                        {p.condition === "bekas" ? `Sisa ${p.available} unit` : `Stok ${p.available}`}
-                      </span>
-                    </div>
-                    <p className="text-[15px] font-bold text-brand-700">{formatRupiah(p.price)}</p>
-                  </div>
-                  <ChevronRightIcon className="size-[18px] shrink-0 text-ink-500" />
-                </Link>
-              </SwipeRow>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        {selected.length > 0 ? (
+          <div className="hidden min-h-11 items-center gap-2.5 lg:flex">
+            <p role="status" className="flex-1 text-sm font-bold text-ink-900">
+              {selected.length} produk dipilih
+            </p>
+            <MButton
+              size="sm"
+              variant="secondary"
+              loading={bulkPending(true)}
+              disabled={setManyActive.isPending}
+              onClick={() => applyToSelected(true)}
+            >
+              {bulkPending(true) ? null : <EyeIcon className="size-[18px]" />}
+              Tampilkan
+            </MButton>
+            <MButton
+              size="sm"
+              variant="secondary"
+              loading={bulkPending(false)}
+              disabled={setManyActive.isPending}
+              onClick={() => applyToSelected(false)}
+            >
+              {bulkPending(false) ? null : <EyeOffIcon className="size-[18px]" />}
+              Sembunyikan
+            </MButton>
+            <MButton size="sm" variant="outline" disabled={setManyActive.isPending} onClick={clearSelection}>
+              Batal pilih
+            </MButton>
+          </div>
+        ) : (
+          <div className="hidden flex-wrap items-center gap-2.5 lg:flex">
+            <label className="flex h-11 min-w-0 flex-1 basis-[480px] items-center gap-2 rounded-[10px] border-[1.5px] border-ink-200 bg-white px-3 focus-within:border-brand-600 xl:basis-0">
+              <SearchIcon className="size-[18px] shrink-0 text-ink-500" strokeWidth={2} aria-hidden />
+              <input
+                type="search"
+                aria-label="Cari nama produk"
+                placeholder="Cari nama produk"
+                maxLength={100}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-500"
+              />
+            </label>
+            <DesktopSelect
+              label="Kategori"
+              className="order-1 max-w-[220px] xl:order-none"
+              value={categoryId ?? "semua"}
+              options={[
+                { value: "semua", label: "Semua kategori" },
+                ...(categories.data ?? []).map((c) => ({ value: c.id, label: c.name })),
+              ]}
+              onChange={(value) => setFilters({ kategori: value })}
+            />
+            <DesktopSelect
+              label="Kondisi"
+              className="order-1 xl:order-none"
+              value={condition}
+              options={CONDITION_OPTIONS}
+              onChange={(value) => setFilters({ kondisi: value })}
+            />
+            <DesktopSelect
+              label="Status"
+              className="order-1 xl:order-none"
+              value={status}
+              options={STATUS_OPTIONS}
+              onChange={(value) => setFilters({ status: value })}
+            />
+            <MLink href="/admin/produk/baru" size="sm" className="px-5 text-[15px]">
+              <PlusIcon className="size-[18px]" />
+              Tambah produk
+            </MLink>
+          </div>
+        )}
 
-      <StickyBar className="bottom-[68px]">
+        {products.isPending ? (
+          <ListSkeleton />
+        ) : products.isError ? (
+          <ErrorState
+            description={products.error.message}
+            onRetry={() => products.refetch()}
+            className={desktopStatePanel}
+          />
+        ) : items.length === 0 ? (
+          <EmptyState
+            className={desktopStatePanel}
+            icon={PackageIcon}
+            title={filtered ? "Produk tidak ditemukan" : "Belum ada produk"}
+            description={
+              filtered
+                ? "Coba ubah kata kunci atau filter."
+                : "Tambahkan produk pertama untuk ditampilkan di katalog."
+            }
+          />
+        ) : (
+          <>
+            <ul className="lg:hidden">
+              {items.map((p) => (
+                <li key={p.id} className="border-b border-ink-200 bg-white">
+                  <SwipeRow
+                    actionWidth={168}
+                    actions={
+                      <>
+                        <Link
+                          href={`/admin/produk/${p.id}`}
+                          className="flex flex-1 flex-col items-center justify-center gap-1 bg-brand-600 text-xs font-bold text-white"
+                        >
+                          <PencilIcon className="size-5" />
+                          Ubah
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={setActive.isPending}
+                          onClick={() => setActive.mutate({ id: p.id, isActive: !p.isActive })}
+                          className="flex flex-1 flex-col items-center justify-center gap-1 bg-warning text-xs font-bold text-white"
+                        >
+                          {p.isActive ? <EyeOffIcon className="size-5" /> : <EyeIcon className="size-5" />}
+                          {p.isActive ? "Nonaktifkan" : "Aktifkan"}
+                        </button>
+                      </>
+                    }
+                  >
+                    <Link href={`/admin/produk/${p.id}`} className="flex items-center gap-3 p-3">
+                      <ProductThumb src={p.thumbnailUrl} alt="" className="size-[60px] rounded-[10px]" />
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <p className="line-clamp-2 text-sm font-medium text-ink-900">{p.name}</p>
+                        <div className="flex items-center gap-1.5">
+                          <ProductBadge kind={p.condition} />
+                          <span
+                            className={cn(
+                              "inline-flex rounded-md px-2 py-[3px] text-[11px] leading-[1.2] font-bold",
+                              p.isActive ? "bg-success-soft text-success" : "bg-ink-100 text-ink-500",
+                            )}
+                          >
+                            {p.isActive ? "Aktif" : "Nonaktif"}
+                          </span>
+                          <span className={cn("text-xs font-medium", p.condition === "bekas" ? "text-warning" : "text-ink-500")}>
+                            {p.condition === "bekas" ? `Sisa ${p.available} unit` : `Stok ${p.available}`}
+                          </span>
+                        </div>
+                        <p className="text-[15px] font-bold text-brand-700">{formatRupiah(p.price)}</p>
+                      </div>
+                      <ChevronRightIcon className="size-[18px] shrink-0 text-ink-500" />
+                    </Link>
+                  </SwipeRow>
+                </li>
+              ))}
+            </ul>
+            <div aria-busy={products.isPlaceholderData} className={cn("hidden lg:block", products.isPlaceholderData && "opacity-60")}>
+              <ProductTable items={items} selected={selected} onToggle={toggleSelected} onDelete={setDeleting} />
+            </div>
+            <div className="hidden items-center gap-2 lg:flex">
+              <p role="status" className="flex-1 text-[13px] leading-[1.35] font-medium text-ink-500">
+                {`Menampilkan ${firstRow}–${firstRow + items.length - 1} dari ${total} produk`}
+              </p>
+              <DesktopPagination page={page} pageCount={pageCount} onPageChange={setPage} />
+            </div>
+          </>
+        )}
+      </div>
+
+      <StickyBar className="bottom-[68px] lg:hidden">
         <MLink href="/admin/produk/baru" size="lg" block>
           <PlusIcon className="size-[18px]" />
           Tambah produk
         </MLink>
       </StickyBar>
+      <DeleteProductDialog product={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
     </div>
   );
 }
 
-export function ListSkeleton() {
+const desktopStatePanel = "lg:rounded-[12px] lg:border lg:border-ink-200 lg:bg-white";
+
+function ListSkeleton() {
   return (
-    <div role="status" className="flex flex-col">
-      <span className="sr-only">Memuat produk</span>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="flex items-center gap-3 border-b border-ink-200 bg-white p-3">
-          <Skeleton className="size-[60px] rounded-[10px]" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3.5 w-4/5" />
-            <Skeleton className="h-3 w-1/2" />
-            <Skeleton className="h-4 w-1/3" />
+    <>
+      <div className="hidden lg:block">
+        <ProductTableSkeleton rows={DESKTOP_PAGE_SIZE} />
+      </div>
+      <div role="status" className="flex flex-col lg:hidden">
+        <span className="sr-only">Memuat produk</span>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex items-center gap-3 border-b border-ink-200 bg-white p-3">
+            <Skeleton className="size-[60px] rounded-[10px]" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-3.5 w-4/5" />
+              <Skeleton className="h-3 w-1/2" />
+              <Skeleton className="h-4 w-1/3" />
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   );
 }

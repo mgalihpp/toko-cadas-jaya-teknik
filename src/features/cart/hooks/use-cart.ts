@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { useTRPC } from "@/trpc/client";
 
-let lastUserId: string | undefined | null = undefined;
+/** undefined = sesi belum pernah terbaca, null = tidak login. */
+let lastUserId: string | null | undefined;
 
 export function useIsCustomer() {
   const { data: session, isPending } = useSession();
@@ -17,17 +18,20 @@ export function useIsCustomer() {
 export function useCart() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { session, isCustomer } = useIsCustomer();
-  const userId = session?.user.id;
+  const { session, isPending, isCustomer } = useIsCustomer();
+  const userId = session?.user.id ?? null;
   const queryKey = trpc.cart.list.queryKey();
 
   useEffect(() => {
+    // Komponen yang hydrate belakangan sempat melihat sesi kosong; itu bukan ganti akun.
+    if (isPending) return;
+    // resetQueries, bukan removeQueries: data yang dihapus tidak lagi memperbarui komponen yang sedang memakainya.
     if (lastUserId !== undefined && lastUserId !== userId) {
-      queryClient.removeQueries({ queryKey });
+      void queryClient.resetQueries({ queryKey });
     }
     lastUserId = userId;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, isPending]);
 
   return useQuery(trpc.cart.list.queryOptions(undefined, { enabled: isCustomer }));
 }

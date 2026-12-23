@@ -10,7 +10,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, registerSchema, type FieldErrors, type RegisterInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { AuthFootnote, AuthTabs } from "./auth-shell";
+import { AuthDesktopTitle, AuthFootnote, AuthTabs } from "./auth-shell";
 
 const EMPTY: RegisterInput = { name: "", email: "", phone: "", password: "" };
 
@@ -53,8 +53,9 @@ export function RegisterForm({ next }: { next: string }) {
 
   return (
     <>
+      <AuthDesktopTitle>Buat akun baru</AuthDesktopTitle>
       <AuthTabs active="daftar" next={next} />
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
         <AuthField
           id="name"
           label="Nama lengkap"
@@ -105,7 +106,7 @@ export function RegisterForm({ next }: { next: string }) {
           hint="Minimal 8 karakter"
           disabled={pending}
         />
-        <MButton type="submit" size="lg" block loading={pending}>
+        <MButton type="submit" size="lg" block loading={pending} className="lg:h-[52px]">
           {pending ? "Membuat akun…" : "Buat akun"}
         </MButton>
         <AuthFootnote />

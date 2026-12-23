@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BanknoteIcon,
-  ClockIcon,
   LandmarkIcon,
   MapPinIcon,
   RefreshCwIcon,
@@ -17,7 +16,7 @@ import { toast } from "sonner";
 import { MButton } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { todayHours } from "@/features/admin-settings/hours";
-import { ProductThumb, type CartData } from "@/features/cart";
+import type { CartData } from "@/features/cart";
 import { useCartSelection } from "@/features/cart/selection";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -30,18 +29,7 @@ import {
   type CheckoutField,
   type CheckoutValues,
 } from "../schemas";
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <>
-      <section className="flex flex-col gap-2.5 bg-white p-3">
-        <h2 className="text-[15px] font-bold text-ink-900">{title}</h2>
-        {children}
-      </section>
-      <div className="h-1.5 shrink-0" />
-    </>
-  );
-}
+import { checkoutCardClass, HoldNote, OrderLine, Section, Totals } from "./checkout-parts";
 
 function Field({
   id,
@@ -193,10 +181,33 @@ export function CheckoutForm({
     }
   }
 
-  const storeAddress = settings.data?.address || "[ALAMAT TOKO]";
+  const storeAddress = settings.isPending
+    ? "Memuat alamat toko…"
+    : settings.data?.address || "Alamat toko belum tersedia. Hubungi toko.";
   const hours = settings.data?.openingHours ? todayHours(settings.data.openingHours) : null;
   const storeLine = `${storeAddress}${hours?.open ? ` · Buka ${hours.from.replace(":", ".")} – ${hours.to.replace(":", ".")}` : ""}`;
   const shippingValue = values.fulfillment === "kirim" ? "Dikonfirmasi toko" : "Rp0";
+  const pickup = values.fulfillment === "ambil";
+  const transferHours =
+    values.paymentMethod === "transfer" ? (settings.data?.paymentWindowHours ?? 24) : null;
+  const paymentOptions = [
+    {
+      value: "transfer",
+      label: "Transfer",
+      desktopLabel: "Transfer bank",
+      hint: "Unggah bukti bayar",
+      desktopHint: "Unggah bukti setelah transfer",
+      Icon: LandmarkIcon,
+    },
+    {
+      value: "tunai",
+      label: "Tunai",
+      desktopLabel: "Tunai",
+      hint: pickup ? "Bayar saat ambil" : "Bayar saat diterima",
+      desktopHint: pickup ? "Bayar saat ambil di toko" : "Bayar saat diterima",
+      Icon: BanknoteIcon,
+    },
+  ] as const;
 
   return (
     <>
@@ -206,10 +217,10 @@ export function CheckoutForm({
           submit();
         }}
         noValidate
-        className="flex flex-1 flex-col pb-[76px]"
+        className="flex flex-1 flex-col pb-[76px] lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-6 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_422px]"
       >
         {hasProblem ? (
-          <div className="bg-white px-3 py-2.5">
+          <div role="alert" className="bg-white px-3 py-2.5 lg:col-span-2 lg:mb-[18px] lg:bg-transparent lg:p-0">
             <div className="flex gap-2.5 rounded-[10px] border border-error-border bg-error-soft p-3">
               <TriangleAlertIcon className="size-5 shrink-0 text-error" strokeWidth={2} />
               <div className="flex flex-col gap-0.5">
@@ -224,176 +235,163 @@ export function CheckoutForm({
           </div>
         ) : null}
 
-        <Section title="Cara menerima barang">
-          <div className="flex rounded-[10px] bg-ink-50 p-[3px]" role="tablist" aria-label="Cara pengambilan">
-            {(
-              [
-                ["kirim", "Kirim", TruckIcon],
-                ["ambil", "Ambil di toko", StoreIcon],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={values.fulfillment === value}
-                onClick={() => update("fulfillment", value)}
-                className={cn(
-                  "flex h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-bold",
-                  values.fulfillment === value
-                    ? "bg-white text-brand-700 shadow-[0_1px_4px_rgba(10,40,70,.15)]"
-                    : "text-ink-500",
-                )}
-              >
-                <Icon className="size-[18px]" strokeWidth={2} />
-                {label}
-              </button>
-            ))}
-          </div>
-          {values.fulfillment === "ambil" ? (
-            <div className="flex items-center gap-2.5">
-              <MapPinIcon className="size-5 shrink-0 text-brand-600" strokeWidth={1.8} />
-              <div className="flex flex-col gap-0.5">
-                <p className="text-sm font-bold text-ink-900">Cadas Jaya Teknik</p>
-                <p className="text-[13px] text-ink-500">{storeLine}</p>
-              </div>
-            </div>
-          ) : (
-            <Field id="address" label="Alamat pengiriman" error={errors.address}>
-              <textarea
-                id="address"
-                rows={3}
-                value={values.address ?? ""}
-                onChange={(e) => update("address", e.target.value)}
-                placeholder="Alamat lengkap penerima"
-                className={cn(inputClass(Boolean(errors.address)), "h-auto py-3")}
-              />
-            </Field>
-          )}
-        </Section>
-
-        <Section title="Data penerima">
-          <Field id="recipientName" label="Nama penerima" error={errors.recipientName}>
-            <input
-              id="recipientName"
-              autoComplete="name"
-              value={values.recipientName}
-              onChange={(e) => update("recipientName", e.target.value)}
-              className={inputClass(Boolean(errors.recipientName))}
-            />
-          </Field>
-          <Field id="phone" label="Nomor telepon" error={errors.phone}>
-            <input
-              id="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="0812 3456 7890"
-              value={values.phone}
-              onChange={(e) => update("phone", e.target.value)}
-              className={inputClass(Boolean(errors.phone))}
-            />
-          </Field>
-        </Section>
-
-        <Section title="Ringkasan pesanan">
-          <ul className="flex flex-col">
-            {chosen.map((item) => {
-              const bad = !item.purchasable;
-              return (
-                <li
-                  key={item.id}
+        <div className="flex flex-col lg:min-w-0 lg:gap-[18px]">
+          <Section number={1} title="Cara menerima barang">
+            <div className="flex rounded-[10px] bg-ink-50 p-[3px] lg:w-[368px] lg:p-1" role="tablist" aria-label="Cara pengambilan">
+              {(
+                [
+                  ["kirim", "Kirim", TruckIcon],
+                  ["ambil", "Ambil di toko", StoreIcon],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={values.fulfillment === value}
+                  onClick={() => update("fulfillment", value)}
                   className={cn(
-                    "flex items-center gap-2.5 py-2",
-                    bad && "-mx-3 bg-error-soft px-3",
+                    "flex h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-bold lg:h-11 lg:gap-2",
+                    values.fulfillment === value
+                      ? "bg-white text-brand-700 shadow-[0_1px_4px_rgba(10,40,70,.15)]"
+                      : "text-ink-500",
                   )}
                 >
-                  <ProductThumb src={item.image} alt="" className="size-14" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                    <p className="line-clamp-2 text-[13px] font-medium text-ink-900">{item.name}</p>
-                    {bad ? (
-                      <p className="text-xs font-bold text-error">Habis. Baru saja dipesan pelanggan lain.</p>
-                    ) : (
-                      <p className="text-xs text-ink-500">
-                        {formatRupiah(item.price)} · x{item.quantity}
-                      </p>
-                    )}
-                  </div>
-                  {bad ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-error-soft px-2 py-[3px] text-[11px] font-bold text-error">
-                      <TriangleAlertIcon className="size-3" />
-                      Habis
-                    </span>
-                  ) : (
-                    <p className="text-sm font-bold text-ink-900">{formatRupiah(item.price * item.quantity)}</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Section>
-
-        <Section title="Metode pembayaran">
-          <div className="flex gap-2" role="radiogroup" aria-label="Metode pembayaran">
-            {(
-              [
-                ["transfer", "Transfer", "Unggah bukti bayar", LandmarkIcon],
-                ["tunai", "Tunai", values.fulfillment === "ambil" ? "Bayar saat ambil" : "Bayar saat diterima", BanknoteIcon],
-              ] as const
-            ).map(([value, label, hint, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={values.paymentMethod === value}
-                onClick={() => update("paymentMethod", value)}
-                className={cn(
-                  "flex flex-1 flex-col gap-1 rounded-[10px] border-2 p-2.5 text-left",
-                  values.paymentMethod === value
-                    ? "border-brand-600 bg-brand-50"
-                    : "border-ink-200 bg-white",
-                )}
-              >
-                <span className="flex items-center gap-1.5 text-sm font-bold text-ink-900">
-                  <Icon className="size-[18px] text-brand-600" strokeWidth={2} />
+                  <Icon className="size-[18px]" strokeWidth={2} />
                   {label}
-                </span>
-                <span className="text-[11px] text-ink-500">{hint}</span>
-              </button>
-            ))}
-          </div>
-        </Section>
+                </button>
+              ))}
+            </div>
+            {values.fulfillment === "ambil" ? (
+              <div className="flex items-center gap-2.5 lg:gap-3 lg:leading-[1.35]">
+                <MapPinIcon className="size-5 shrink-0 text-brand-600 lg:size-[22px]" strokeWidth={1.8} />
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-sm font-bold text-ink-900">Cadas Jaya Teknik</p>
+                  <p className="text-[13px] text-ink-500">{storeLine}</p>
+                </div>
+              </div>
+            ) : (
+              <Field id="address" label="Alamat pengiriman" error={errors.address}>
+                <textarea
+                  id="address"
+                  rows={3}
+                  value={values.address ?? ""}
+                  onChange={(e) => update("address", e.target.value)}
+                  placeholder="Alamat lengkap penerima"
+                  className={cn(inputClass(Boolean(errors.address)), "h-auto py-3")}
+                />
+              </Field>
+            )}
+          </Section>
 
-        <section className="flex flex-col gap-2 bg-white p-3">
-          <div className="flex items-center gap-2">
-            <p className="flex-1 text-sm text-ink-500">Subtotal produk</p>
-            <p className="text-sm font-medium text-ink-900">{formatRupiah(subtotal)}</p>
+          <Section number={2} title="Data penerima">
+            <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+              <Field id="recipientName" label="Nama penerima" error={errors.recipientName}>
+                <input
+                  id="recipientName"
+                  autoComplete="name"
+                  value={values.recipientName}
+                  onChange={(e) => update("recipientName", e.target.value)}
+                  className={inputClass(Boolean(errors.recipientName))}
+                />
+              </Field>
+              <Field id="phone" label="Nomor telepon" error={errors.phone}>
+                <input
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="0812 3456 7890"
+                  value={values.phone}
+                  onChange={(e) => update("phone", e.target.value)}
+                  className={inputClass(Boolean(errors.phone))}
+                />
+              </Field>
+            </div>
+          </Section>
+
+          <div className="lg:hidden">
+            <Section title="Ringkasan pesanan">
+              <ul className="flex flex-col">
+                {chosen.map((item) => (
+                  <OrderLine key={item.id} item={item} />
+                ))}
+              </ul>
+            </Section>
           </div>
-          <div className="flex items-center gap-2">
-            <p className="flex-1 text-sm text-ink-500">Ongkir</p>
-            <p className="text-sm font-medium text-ink-900">{shippingValue}</p>
-          </div>
+
+          <Section number={3} title="Metode pembayaran">
+            <div className="flex gap-2 lg:gap-3" role="radiogroup" aria-label="Metode pembayaran">
+              {paymentOptions.map(({ value, label, desktopLabel, hint, desktopHint, Icon }) => {
+                const active = values.paymentMethod === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => update("paymentMethod", value)}
+                    className={cn(
+                      "flex flex-1 flex-col gap-1 rounded-[10px] border-2 p-2.5 text-left lg:grid lg:grid-cols-[26px_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-0.5 lg:p-3.5 lg:leading-[1.35]",
+                      active ? "border-brand-600 bg-brand-50" : "border-ink-200 bg-white",
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 text-sm font-bold text-ink-900 lg:contents lg:text-[15px]">
+                      <Icon
+                        className={cn(
+                          "size-[18px] text-brand-600 lg:row-span-2 lg:size-[26px] lg:self-center",
+                          active ? "lg:text-brand-700" : "lg:text-ink-500",
+                        )}
+                        strokeWidth={2}
+                      />
+                      <span className="lg:hidden">{label}</span>
+                      <span className="hidden lg:inline">{desktopLabel}</span>
+                    </span>
+                    <span className="text-[11px] text-ink-500 lg:hidden">{hint}</span>
+                    <span className="hidden text-xs text-ink-500 lg:inline">{desktopHint}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <HoldNote transferHours={transferHours} className="hidden lg:flex" />
+          </Section>
+        </div>
+
+        <aside
+          aria-label="Ringkasan pesanan"
+          className={cn("hidden flex-col bg-white lg:sticky lg:top-6 lg:flex", checkoutCardClass)}
+        >
+          <h2 className="text-lg leading-[1.35] font-bold text-ink-900">Ringkasan pesanan</h2>
+          <ul className="flex flex-col gap-3.5">
+            {chosen.map((item) => (
+              <OrderLine key={item.id} item={item} />
+            ))}
+          </ul>
           <div className="h-px bg-ink-200" />
-          <div className="flex items-center gap-2">
-            <p className="flex-1 text-[15px] font-bold text-ink-900">Total pembayaran</p>
-            <p className="text-lg font-bold text-brand-700">{formatRupiah(subtotal)}</p>
-          </div>
+          <Totals subtotal={subtotal} shipping={shippingValue} />
+          {hasProblem ? (
+            <MButton block className="h-[54px]" loading={adjusting} onClick={updateCart}>
+              {adjusting ? null : <RefreshCwIcon className="size-[18px]" />}
+              Perbarui keranjang
+            </MButton>
+          ) : (
+            <MButton block className="h-[54px]" loading={busy} onClick={submit}>
+              Buat pesanan
+            </MButton>
+          )}
+          <p className="text-center text-xs text-ink-500">Dengan membuat pesanan, kamu setuju pada syarat toko.</p>
+        </aside>
+
+        <section className="flex flex-col gap-2 bg-white p-3 lg:hidden">
+          <Totals subtotal={subtotal} shipping={shippingValue} />
         </section>
-        <div className="h-2" />
-        <div className="px-3 pb-3">
-          <div className="flex gap-2.5 rounded-[10px] border border-info-border bg-info-soft p-3">
-            <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
-            <p className="text-[13px] text-ink-900">
-              Barang akan kami sisihkan setelah kamu membuat pesanan.
-              {values.paymentMethod === "transfer"
-                ? ` Transfer dalam ${settings.data?.paymentWindowHours ?? 24} jam, kalau tidak pesanan dibatalkan otomatis.`
-                : ""}
-            </p>
-          </div>
+        <div className="h-2 lg:hidden" />
+        <div className="px-3 pb-3 lg:hidden">
+          <HoldNote transferHours={transferHours} />
         </div>
       </form>
 
-      <StickyBar>
+      <StickyBar className="lg:hidden">
         <div className="flex flex-1 flex-col">
           <span className="text-xs text-ink-500">Total pembayaran</span>
           <span className="text-[17px] leading-[1.3] font-bold text-brand-700">{formatRupiah(subtotal)}</span>

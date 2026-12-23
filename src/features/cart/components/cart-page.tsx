@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DesktopBreadcrumb } from "@/components/desktop/breadcrumb";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { TopBar } from "@/components/mobile/top-bar";
@@ -20,6 +21,7 @@ import { formatRupiah } from "@/lib/format";
 import { useCart, useIsCustomer } from "../hooks/use-cart";
 import { useCartSelection } from "../selection";
 import { CartItemRow, Checkbox } from "./cart-item-row";
+import { CartTable } from "./cart-table";
 import { StatusPanel } from "./status-panel";
 
 export function CartPage() {
@@ -46,7 +48,9 @@ export function CartPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar title={title} backHref="/" cart={false} right={edit} />
+      <TopBar title={title} backHref="/" cart={false} right={edit} className="lg:hidden" />
+      <DesktopBreadcrumb items={[{ label: "Keranjang" }]} />
+      <h1 className="mb-[18px] hidden text-[28px] leading-[1.35] font-bold text-ink-900 lg:block">{title}</h1>
       {loading ? (
         <CartSkeleton />
       ) : !session ? (
@@ -115,9 +119,21 @@ function CartBody({
   const total = chosen.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const fulfillment = getPreferredFulfillment() === "kirim" ? "Dikirim" : "Ambil di toko";
 
+  const checkout = () => router.push("/checkout");
+
   return (
     <>
-      <div className="flex flex-1 flex-col pb-[76px]">
+      <div className="hidden items-start gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_400px]">
+        <CartTable items={items} selection={selection} fulfillmentLabel={fulfillment} />
+        <CartSummary
+          count={chosen.length}
+          total={total}
+          shipping={fulfillment === "Dikirim" ? "Dikonfirmasi toko" : "Rp0"}
+          onCheckout={checkout}
+        />
+      </div>
+
+      <div className="flex flex-1 flex-col pb-[76px] lg:hidden">
         <div className="bg-white px-3 py-2">
           <div className="flex items-center gap-2.5 rounded-[10px] border border-info-border bg-info-soft px-2.5 py-2">
             <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
@@ -149,7 +165,7 @@ function CartBody({
         </ul>
       </div>
 
-      <StickyBar>
+      <StickyBar className="lg:hidden">
         <div className="flex items-center gap-2">
           <Checkbox
             checked={selection.allSelected}
@@ -166,7 +182,7 @@ function CartBody({
           size="lg"
           className="w-[150px]"
           disabled={chosen.length === 0}
-          onClick={() => router.push("/checkout")}
+          onClick={checkout}
         >
           Buat pesanan ({chosen.length})
         </MButton>
@@ -175,14 +191,55 @@ function CartBody({
   );
 }
 
+function CartSummary({
+  count,
+  total,
+  shipping,
+  onCheckout,
+}: {
+  count: number;
+  total: number;
+  shipping: string;
+  onCheckout: () => void;
+}) {
+  return (
+    <aside
+      aria-label="Ringkasan belanja"
+      className="sticky top-6 flex flex-col gap-3.5 rounded-[12px] border border-ink-200 bg-white p-5 leading-[1.35]"
+    >
+      <h2 className="text-lg leading-[1.35] font-bold text-ink-900">Ringkasan belanja</h2>
+      <div className="flex items-center gap-2 text-sm">
+        <span className="flex-1 text-ink-500">Subtotal ({count} produk)</span>
+        <span className="font-medium text-ink-900">{formatRupiah(total)}</span>
+      </div>
+      <div className="flex items-center gap-2 text-sm">
+        <span className="flex-1 text-ink-500">Ongkir</span>
+        <span className="font-medium text-ink-900">{shipping}</span>
+      </div>
+      <div className="h-px bg-ink-200" />
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-[15px] font-bold text-ink-900">Total</span>
+        <span className="text-2xl leading-[1.35] font-bold text-brand-700">{formatRupiah(total)}</span>
+      </div>
+      <MButton block className="h-[54px]" disabled={count === 0} onClick={onCheckout}>
+        Buat pesanan ({count})
+      </MButton>
+      <div className="flex gap-2.5 rounded-[10px] border border-info-border bg-info-soft px-3 py-2.5">
+        <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
+        <p className="text-[13px] text-ink-900">Barang akan kami sisihkan setelah kamu membuat pesanan.</p>
+      </div>
+    </aside>
+  );
+}
+
 function CartSkeleton() {
   return (
-    <div role="status" className="flex flex-col bg-white">
+    <div role="status" className="flex flex-col bg-white lg:rounded-[12px] lg:border lg:border-ink-200">
       <span className="sr-only">Memuat keranjang</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex items-center gap-2.5 border-b border-ink-200 p-3">
+        <div key={i} className="flex items-center gap-2.5 border-b border-ink-200 p-3 lg:gap-4 lg:px-5 lg:py-[18px] lg:last:border-b-0">
           <Skeleton className="size-[22px] rounded-md" />
-          <Skeleton className="size-[76px] rounded-lg" />
+          <Skeleton className="size-[76px] rounded-lg lg:size-[88px]" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-3.5 w-3/4" />
             <Skeleton className="h-3 w-1/3" />
