@@ -1,23 +1,11 @@
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
+import { PrintPageStyle } from "@/components/shared";
 import { formatRupiah } from "@/lib/format";
 import type { BarUnit, ReportBar } from "../bars";
 import { rangeLabel } from "../jakarta";
 
 type Item = { id: string; name: string; units: number; revenue: number };
-
-// Kolom selebar HP dari kerangka admin dilepas saat mencetak supaya laporan memenuhi kertas.
-const PRINT_CSS = `
-@page { size: A4 portrait; margin: 14mm; }
-@media print {
-  :has(.cjt-report-print) {
-    max-width: none !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-    box-shadow: none !important;
-  }
-}`;
 
 const UNIT_HEAD: Record<BarUnit, string> = { hari: "Tanggal", minggu: "Minggu", bulan: "Bulan" };
 
@@ -114,8 +102,8 @@ export function ReportPrint({
       cells: [`${i + 1}. ${item.name}`, String(item.units), formatRupiah(item.revenue)] as [string, string, string],
     }));
   return (
-    <div className="cjt-report-print hidden bg-white text-ink-900 print:block">
-      <style>{PRINT_CSS}</style>
+    <div className="hidden bg-white text-ink-900 print:block">
+      <PrintPageStyle />
       <div className="flex flex-col gap-6">
         <div className="flex items-end justify-between gap-4 border-b-2 border-ink-900 pb-3">
           <div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { BanknoteIcon, CheckIcon, EyeIcon, PackageIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { BanknoteIcon, CheckIcon, EyeIcon, FileTextIcon, PackageIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { adminContentClass, panelClass } from "@/components/desktop/admin-ui";
 import { AdminHeader } from "@/components/layout";
@@ -288,6 +288,10 @@ export function AdminOrderDetail({ code }: { code: string }) {
                 </div>
               ))}
               {awaiting ? <Warning className="flex lg:hidden">{stockWarning}</Warning> : null}
+              <MLink href={`/admin/pesanan/${order.code}/invoice`} variant="outline" size="sm" block>
+                <FileTextIcon className="size-[18px]" />
+                Lihat invoice
+              </MLink>
             </Section>
           </div>
 
