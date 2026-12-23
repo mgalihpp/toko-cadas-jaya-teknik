@@ -50,13 +50,13 @@ export async function HomePage() {
 
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-30">
+      <div className="sticky top-0 z-30 lg:hidden">
         <HomeNotice />
         <HomeHeader />
       </div>
       <HeroBanner images={heroImages} />
 
-      <section aria-label="Kategori" className="grid grid-cols-5 gap-y-3 bg-white px-2 py-3.5">
+      <section aria-label="Kategori" className="grid grid-cols-5 gap-y-3 bg-white px-2 py-3.5 lg:mt-5 lg:grid-cols-9 lg:gap-y-5 lg:rounded-xl lg:px-4 lg:py-5">
         <Tile href="/produk" label="Semua">
           <LayoutGridIcon className="size-6 text-brand-600" strokeWidth={1.8} />
         </Tile>
@@ -118,10 +118,10 @@ export async function HomePage() {
         <>
           <div className="h-2" />
           <section className="bg-white">
-            <h2 className="sticky top-[100px] z-20 border-b-2 border-brand-600 bg-white py-3 text-center text-base font-bold text-brand-600">
+            <h2 className="sticky top-[100px] z-20 lg:static border-b-2 border-brand-600 bg-white py-3 text-center text-base font-bold text-brand-600">
               Rekomendasi
             </h2>
-            <div className="grid grid-cols-2 gap-2.5 p-3">
+            <div className="grid grid-cols-2 gap-2.5 p-3 lg:grid-cols-5 lg:gap-4 lg:p-4">
               {recommended.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

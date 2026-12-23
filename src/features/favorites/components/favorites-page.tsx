@@ -42,7 +42,7 @@ export function FavoritesPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 px-3 py-2.5">
+        <div className="grid grid-cols-2 gap-2.5 px-3 py-2.5 lg:grid-cols-5 lg:gap-4 lg:px-0">
           {data.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

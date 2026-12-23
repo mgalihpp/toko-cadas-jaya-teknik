@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <TRPCReactProvider>
           <TooltipProvider>
-            <div className="relative mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-ink-50 shadow-[0_0_40px_rgba(10,40,70,.12)]">
+            <div className="relative mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-ink-50 shadow-[0_0_40px_rgba(10,40,70,.12)] lg:max-w-none lg:shadow-none">
               {children}
             </div>
           </TooltipProvider>

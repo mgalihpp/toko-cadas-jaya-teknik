@@ -158,7 +158,7 @@ export function AdminDashboard() {
   return (
     <div className="flex flex-1 flex-col pb-3">
       {header}
-      <div className="grid grid-cols-2 gap-2.5 p-3">
+      <div className="grid grid-cols-2 gap-2.5 p-3 lg:grid-cols-4 lg:gap-5 lg:px-7 lg:pt-7">
         <Kpi
           icon={<ReceiptTextIcon className="size-5 text-brand-600" strokeWidth={2} />}
           tone="bg-brand-100"
@@ -305,7 +305,7 @@ function DashboardSkeleton({ header }: { header: ReactNode }) {
   return (
     <div role="status" className="flex flex-1 flex-col">
       {header}
-      <div className="grid grid-cols-2 gap-2.5 p-3">
+      <div className="grid grid-cols-2 gap-2.5 p-3 lg:grid-cols-4 lg:gap-5 lg:px-7 lg:pt-7">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-[104px] rounded-xl" />
         ))}
