@@ -10,13 +10,22 @@ async function requireUser(req: Request) {
   return session.user;
 }
 
+// Route `image` mengizinkan semua image/*; SRS NFR-05 hanya JPG, PNG, WebP.
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function assertAllowedImages(files: readonly { type: string }[]) {
+  const allowed = files.every((file) => ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase()));
+  if (!allowed) throw new UploadThingError("Hanya file JPG, PNG, atau WebP yang boleh diunggah");
+}
+
 export const uploadRouter = {
   productImage: f({
     image: { maxFileSize: "2MB", maxFileCount: 10 },
   })
-    .middleware(async ({ req }) => {
+    .middleware(async ({ req, files }) => {
       const user = await requireUser(req);
       if (user.role !== "admin") throw new UploadThingError("Akses ditolak");
+      assertAllowedImages(files);
       return { userId: user.id };
     })
     .onUploadComplete(({ file }) => ({ url: file.ufsUrl, key: file.key })),
@@ -24,9 +33,10 @@ export const uploadRouter = {
   reviewPhoto: f({
     image: { maxFileSize: "2MB", maxFileCount: 3 },
   })
-    .middleware(async ({ req }) => {
+    .middleware(async ({ req, files }) => {
       const user = await requireUser(req);
       if (user.role !== "customer") throw new UploadThingError("Akses ditolak");
+      assertAllowedImages(files);
       return { userId: user.id };
     })
     .onUploadComplete(({ file }) => ({ url: file.ufsUrl, key: file.key })),
@@ -34,8 +44,9 @@ export const uploadRouter = {
   paymentProof: f({
     image: { maxFileSize: "2MB", maxFileCount: 1 },
   })
-    .middleware(async ({ req }) => {
+    .middleware(async ({ req, files }) => {
       const user = await requireUser(req);
+      assertAllowedImages(files);
       return { userId: user.id };
     })
     .onUploadComplete(({ file }) => ({ url: file.ufsUrl, key: file.key })),

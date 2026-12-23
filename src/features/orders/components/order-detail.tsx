@@ -29,7 +29,7 @@ import { formatDateTime, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { whatsAppLink } from "@/lib/whatsapp";
 import { useTRPC } from "@/trpc/client";
-import { canCancel, canUploadProof } from "../constants";
+import { canCancel, canUploadProof, GENERIC_CANCEL_NOTES } from "../constants";
 import { useOrder } from "../hooks/use-orders";
 import type { OrderDetail as Order, OrderStatus } from "../types";
 import { CancelOrderSheet } from "./order-cancel-sheet";
@@ -175,7 +175,15 @@ function Timeline({ steps, compact }: { steps: Step[]; compact: boolean }) {
   );
 }
 
-function Banner({ order, rejected }: { order: Order; rejected: Order["payments"][number] | undefined }) {
+function Banner({
+  order,
+  rejected,
+  cancelNote,
+}: {
+  order: Order;
+  rejected: Order["payments"][number] | undefined;
+  cancelNote: string | undefined;
+}) {
   const note = rejected?.ownerNote?.trim();
   const config = rejected
     ? {
@@ -210,7 +218,7 @@ function Banner({ order, rejected }: { order: Order; rejected: Order["payments"]
               title: "Pesanan dibatalkan",
               titleTone: "text-error",
               icon: <XIcon className="size-5 shrink-0 text-error" strokeWidth={2} />,
-              body: "Pesanan ini dibatalkan dan stok sudah dilepas.",
+              body: `Pesanan ini dibatalkan dan stok sudah dilepas.${cancelNote ? ` Keterangan: ${cancelNote}` : ""}`,
             }
           : {
               tone: "border-success-border bg-success-soft",
@@ -337,6 +345,11 @@ export function OrderDetail({ code }: { code: string }) {
     order.status === "menunggu_pembayaran" && latest?.status === "ditolak" ? latest : undefined;
   const proof = order.payments.find((p) => p.proofUrl)?.proofUrl ?? null;
   const steps = buildSteps(order, rejected);
+  const cancelNote = order.statusLogs
+    .filter((l) => l.toStatus === "dibatalkan")
+    .at(-1)
+    ?.note?.trim();
+  const shownCancelNote = cancelNote && !GENERIC_CANCEL_NOTES.includes(cancelNote) ? cancelNote : undefined;
   const phone = settings?.phone.trim();
   const whatsApp = whatsAppLink(
     phone,
@@ -360,7 +373,7 @@ export function OrderDetail({ code }: { code: string }) {
         )}
       >
         <section aria-label="Status pesanan" className="bg-white p-3 lg:bg-transparent lg:p-0">
-          <Banner order={order} rejected={rejected} />
+          <Banner order={order} rejected={rejected} cancelNote={shownCancelNote} />
         </section>
         <div className="h-1.5 lg:hidden" />
         <section className={cn("flex flex-col gap-1.5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:gap-2", card)}>
@@ -382,8 +395,10 @@ export function OrderDetail({ code }: { code: string }) {
               <MLink
                 href={`/pesanan/${order.code}/bayar`}
                 size="lg"
-                block
-                className={rejected ? undefined : "w-auto min-w-0 flex-auto px-2 text-sm lg:h-12 lg:flex-1 lg:px-4 lg:text-[15px]"}
+                className={cn(
+                  "w-auto min-w-0 px-2 text-sm lg:h-12 lg:px-4 lg:text-[15px]",
+                  rejected ? "flex-[3] lg:flex-[3]" : "flex-auto lg:flex-1",
+                )}
               >
                 <UploadIcon className="size-[18px]" />
                 {rejected ? "Unggah ulang bukti" : "Bayar sekarang"}
@@ -400,10 +415,18 @@ export function OrderDetail({ code }: { code: string }) {
                 <span className={whatsApp ? "hidden lg:inline" : undefined}>Hubungi toko</span>
               </a>
             )}
-            {canCancel(order) && !rejected ? (
-              <MButton variant="dangerOutline" size="lg" className="min-w-0 flex-auto px-2 text-sm lg:h-12 lg:flex-1 lg:px-4 lg:text-[15px]" onClick={() => setCancelOpen(true)}>
+            {canCancel(order) ? (
+              <MButton
+                variant="dangerOutline"
+                size="lg"
+                className={cn(
+                  "min-w-0 px-2 text-sm lg:h-12 lg:px-4 lg:text-[15px]",
+                  rejected ? "flex-[2] lg:flex-[2]" : "flex-auto lg:flex-1",
+                )}
+                onClick={() => setCancelOpen(true)}
+              >
                 <span>
-                  Batalkan<span className="lg:hidden"> pesanan</span>
+                  Batalkan{rejected ? null : <span className="lg:hidden"> pesanan</span>}
                 </span>
               </MButton>
             ) : null}

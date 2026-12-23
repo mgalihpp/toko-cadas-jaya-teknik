@@ -419,13 +419,13 @@ function AdjustForm({
 
   return (
     <>
-        <div className="flex h-12 items-center gap-1 pr-2 pl-4 lg:mt-4 lg:h-auto lg:pr-4">
+        <div className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4 lg:mt-4 lg:h-auto lg:pr-4">
           <p className="flex-1 text-[17px] font-bold text-ink-900 lg:text-xl">Atur stok</p>
           <SheetClose aria-label="Tutup" className="flex size-10 items-center justify-center rounded-full text-ink-500">
             <XIcon className="size-6" strokeWidth={1.8} />
           </SheetClose>
         </div>
-        <div className="flex flex-col gap-3 px-4 py-1 lg:min-h-0 lg:flex-1 lg:gap-4 lg:overflow-y-auto lg:py-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-1 lg:gap-4 lg:py-4">
           <div className="flex items-center gap-3 lg:gap-3.5">
             <ProductThumb src={product.thumbnailUrl} alt="" className="size-14 lg:size-[72px] lg:rounded-[10px]" />
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -466,8 +466,9 @@ function AdjustForm({
             />
           </div>
           <p className="text-xs text-ink-500">Nama dan waktu setiap perubahan akan tercatat.</p>
+          <ProductHistory productId={product.id} />
         </div>
-        <div className="flex gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px] lg:border-t-0 lg:pb-4">
+        <div className="flex shrink-0 gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px] lg:border-t-0 lg:pb-4">
           <MButton variant="outline" size="lg" className="w-[110px] lg:w-[94px] lg:shrink-0" onClick={onDone}>
             Batal
           </MButton>
@@ -483,6 +484,53 @@ function AdjustForm({
           </MButton>
         </div>
     </>
+  );
+}
+
+const PRODUCT_HISTORY_LIMIT = 20;
+
+function ProductHistory({ productId }: { productId: string }) {
+  const trpc = useTRPC();
+  const logs = useQuery(trpc.admin.stock.logs.queryOptions({ productId, limit: PRODUCT_HISTORY_LIMIT }));
+  return (
+    <section className="flex flex-col gap-2 border-t border-ink-200 pt-3">
+      <h3 className="text-[13px] font-bold text-ink-900">Riwayat stok</h3>
+      {logs.isPending ? (
+        <div role="status" aria-label="Memuat riwayat" className="flex flex-col gap-2">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ) : logs.isError ? (
+        <div className="flex items-center gap-3 text-xs text-ink-500">
+          <p className="flex-1">Riwayat belum bisa dimuat.</p>
+          <button type="button" className="font-bold text-brand-700" onClick={() => logs.refetch()}>
+            Coba lagi
+          </button>
+        </div>
+      ) : logs.data.length === 0 ? (
+        <p className="text-xs text-ink-500">Belum ada perubahan stok</p>
+      ) : (
+        <>
+          <ul className="flex flex-col divide-y divide-ink-200">
+            {logs.data.map((log) => (
+              <li key={log.id} className="flex items-center gap-3 py-2.5">
+                <ChangeBadge change={log.change} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <p className="text-sm font-medium text-ink-900">{REASON_LABEL[log.reason]}</p>
+                  {log.note ? <p className="break-words text-xs text-ink-500">{log.note}</p> : null}
+                  <p className="text-xs text-ink-500">
+                    {log.actorName ?? "Sistem"} · {formatDateTime(log.createdAt)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {logs.data.length === PRODUCT_HISTORY_LIMIT ? (
+            <p className="text-xs text-ink-500">Menampilkan {PRODUCT_HISTORY_LIMIT} perubahan terakhir.</p>
+          ) : null}
+        </>
+      )}
+    </section>
   );
 }
 

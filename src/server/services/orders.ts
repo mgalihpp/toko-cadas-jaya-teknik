@@ -5,6 +5,7 @@ import {
   orderItems,
   orders,
   orderStatusLogs,
+  payments,
   products,
   stockLogs,
   storeSettings,
@@ -152,7 +153,8 @@ export async function cancelOrderInTx(
   tx: Tx,
   order: typeof orders.$inferSelect,
   actorId: string | null,
-  note?: string
+  note?: string,
+  ownerNote?: string
 ) {
   if (!UNPAID_STATUSES.includes(order.status)) {
     throw new TRPCError({
@@ -161,6 +163,10 @@ export async function cancelOrderInTx(
     });
   }
   await releaseStock(tx, order.id, actorId);
+  await tx
+    .update(payments)
+    .set({ status: "ditolak", ownerNote: ownerNote ?? "Pesanan dibatalkan" })
+    .where(and(eq(payments.orderId, order.id), eq(payments.status, "menunggu")));
   await tx.update(orders).set({ expiresAt: null }).where(eq(orders.id, order.id));
   await logStatus(tx, order.id, order.status, "dibatalkan", actorId, note);
 }
