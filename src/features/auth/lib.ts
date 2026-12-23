@@ -20,14 +20,14 @@ export function authErrorMessage(error: AuthError): string {
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return "Email ini sudah terdaftar. Silakan masuk.";
     case "INVALID_EMAIL":
-      return "Format email belum lengkap.";
+      return "Masukkan alamat email yang valid.";
     case "INVALID_TOKEN":
-      return "Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa. Minta tautan baru.";
+      return "Tautan ini sudah tidak berlaku. Minta tautan baru.";
     case "RESET_PASSWORD_DISABLED":
-      return "Atur ulang kata sandi lewat email belum aktif. Hubungi toko.";
+      return "Kata sandi belum bisa diatur ulang lewat email. Hubungi toko.";
     case "PASSWORD_TOO_SHORT":
       return "Kata sandi minimal 8 karakter.";
     default:
-      return "Terjadi kesalahan. Coba lagi beberapa saat lagi.";
+      return "Ada kendala. Coba lagi sebentar lagi.";
   }
 }

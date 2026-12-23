@@ -13,8 +13,8 @@ type ErrorStateProps = {
 };
 
 export function ErrorState({
-  title = "Koneksi terputus",
-  description = "Periksa jaringanmu, lalu coba muat ulang. Data yang sudah tampil tetap tersimpan sementara.",
+  title = "Halaman belum bisa dimuat",
+  description = "Periksa koneksi internetmu, lalu coba lagi.",
   onRetry,
   secondary,
   className,

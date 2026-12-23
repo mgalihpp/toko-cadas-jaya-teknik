@@ -167,7 +167,7 @@ export function PaymentPage({ code }: { code: string }) {
         <div className="flex flex-col items-center gap-3 bg-white px-4 py-8">
           <OrderStatusBadge status={order.status} />
           <p className="text-center text-sm text-ink-500">
-            Pesanan ini tidak sedang menunggu pembayaran transfer.
+            Pesanan ini tidak memerlukan pembayaran transfer saat ini.
           </p>
           <MButton variant="outline" onClick={() => router.replace(`/pesanan/${code}`)}>
             Lihat detail pesanan
@@ -195,7 +195,7 @@ export function PaymentPage({ code }: { code: string }) {
         <p className="text-[13px] text-ink-500">Total yang harus ditransfer</p>
         <p className="text-[30px] leading-[1.35] font-bold text-brand-700">{formatRupiah(order.total)}</p>
         {order.expiresAt ? <PaymentCountdown expiresAt={order.expiresAt} onExpire={() => router.refresh()} /> : null}
-        <p className="text-xs text-ink-500">Stok pesananmu kami tahan sampai waktunya habis.</p>
+        <p className="text-xs text-ink-500">Barang kami sisihkan sampai batas waktu pembayaran.</p>
       </section>
       <div className="h-1.5" />
 
@@ -245,7 +245,7 @@ export function PaymentPage({ code }: { code: string }) {
           ) : (
             <>
               <UploadIcon className="size-[30px] text-brand-600" strokeWidth={1.8} />
-              <span className="text-[15px] font-bold text-brand-700">Ketuk untuk unggah bukti</span>
+              <span className="text-[15px] font-bold text-brand-700">Ketuk untuk pilih bukti</span>
               <span className="text-xs text-ink-500">JPG, PNG, atau WebP · maksimal 2 MB</span>
             </>
           )}
@@ -329,7 +329,7 @@ export function PaymentPage({ code }: { code: string }) {
         }}
       >
         <BottomSheet title="Unggah bukti">
-          <SheetHeader title={rejected ? "Unggah bukti" : "Mengunggah bukti"} />
+          <SheetHeader title={rejected ? "Unggah bukti" : "Unggah bukti transfer"} />
           <div className="flex flex-col gap-3 px-4 pt-1 pb-3">
             {rejected ? (
               <>
@@ -388,7 +388,7 @@ export function PaymentPage({ code }: { code: string }) {
                 <div className="flex gap-2.5 rounded-[10px] border border-info-border bg-info-soft p-3">
                   <InfoIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
                   <p className="text-[13px] text-ink-900">
-                    Setelah terunggah, toko akan mengecek buktimu. Status berubah ke Menunggu konfirmasi.
+                    Setelah kamu kirim, toko akan memeriksa bukti transfermu. Status pesanan akan menjadi Menunggu konfirmasi.
                   </p>
                 </div>
               </>

@@ -50,8 +50,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
     return (
       <div className="flex flex-col gap-3.5 px-4 py-5">
         <AuthBanner tone="info" icon={CircleCheckIcon} title="Kata sandi diperbarui">
-          Silakan masuk dengan kata sandi baru. Demi keamanan, semua perangkat yang masih masuk sudah
-          dikeluarkan.
+          Masuk lagi dengan kata sandi baru. Demi keamanan, akunmu sudah keluar dari semua perangkat.
         </AuthBanner>
         <MLink href="/masuk" size="lg" block>
           Masuk sekarang
@@ -64,8 +63,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
     return (
       <div className="flex flex-col gap-3.5 px-4 py-5">
         <AuthBanner tone="error" title="Tautan tidak berlaku">
-          Tautan atur ulang kata sandi tidak valid, sudah dipakai, atau sudah kedaluwarsa. Minta tautan
-          baru lewat halaman lupa kata sandi.
+          Tautan ini tidak berlaku, sudah dipakai, atau kedaluwarsa. Minta tautan baru untuk mengatur kata sandi.
         </AuthBanner>
         <MLink href="/lupa-sandi" size="lg" block>
           Minta tautan baru
@@ -78,7 +76,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5">
       <div className="flex flex-col gap-1">
         <h1 className="text-lg font-bold text-ink-900">Buat kata sandi baru</h1>
-        <p className="text-sm text-ink-500">Gunakan minimal 8 karakter yang belum pernah kamu pakai.</p>
+        <p className="text-sm text-ink-500">Pakai minimal 8 karakter dan pilih kata sandi yang belum pernah kamu gunakan.</p>
       </div>
       {formError ? (
         <AuthBanner tone="error" title="Gagal menyimpan">

@@ -253,7 +253,7 @@ function AdjustForm({
             className="h-12 w-full rounded-[10px] border-2 border-brand-600 bg-white px-3 text-[15px] text-ink-900 outline-none placeholder:text-ink-500"
           />
         </div>
-        <p className="text-xs text-ink-500">Setiap perubahan tersimpan lengkap dengan nama dan waktunya.</p>
+        <p className="text-xs text-ink-500">Nama dan waktu setiap perubahan akan tercatat.</p>
       </div>
       <div className="flex gap-2.5 border-t border-ink-200 px-4 pt-2.5 pb-[18px]">
         <MButton variant="outline" size="lg" className="w-[110px]" onClick={onDone}>

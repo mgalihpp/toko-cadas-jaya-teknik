@@ -148,11 +148,11 @@ export function AdminOrderDetail({ code }: { code: string }) {
               <img src={proof.proofUrl} alt="Bukti transfer" className="size-full object-cover" />
               <span className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-[14px] bg-[rgba(15,36,56,.75)] px-2.5 py-[5px] text-xs text-white">
                 <EyeIcon className="size-3.5" />
-                Ketuk 2x untuk zoom
+                Ketuk dua kali untuk memperbesar
               </span>
             </button>
           ) : (
-            <p className="rounded-xl bg-ink-50 py-8 text-center text-sm text-ink-500">Belum ada bukti diunggah.</p>
+            <p className="rounded-xl bg-ink-50 py-8 text-center text-sm text-ink-500">Belum ada bukti transfer.</p>
           )}
           <div className="flex items-center gap-2">
             <p className="flex-1 text-[13px] text-ink-500">Nominal diharapkan</p>
@@ -293,7 +293,7 @@ export function AdminOrderDetail({ code }: { code: string }) {
           </div>
           <div className="flex flex-col gap-3 px-4 py-1">
             <p className="text-[13px] text-ink-500">
-              Pelanggan akan diminta mengunggah ulang bukti. Pesanan kembali ke Menunggu pembayaran.
+              Pelanggan perlu mengirim ulang bukti transfer. Status pesanan kembali ke Menunggu pembayaran.
             </p>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="reject-note" className="text-[13px] font-medium text-ink-900">

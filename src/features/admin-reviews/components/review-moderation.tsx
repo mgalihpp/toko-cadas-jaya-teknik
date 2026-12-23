@@ -127,7 +127,7 @@ function ReviewCard({
         <div className="flex items-start gap-2">
           <InfoIcon className="mt-0.5 size-4 shrink-0 text-ink-500" strokeWidth={2} />
           <p className="text-xs leading-normal text-ink-500">
-            Disembunyikan oleh Owner · {formatDateTime(review.moderatedAt)}
+            Disembunyikan oleh pengelola · {formatDateTime(review.moderatedAt)}
           </p>
         </div>
       ) : null}
@@ -215,7 +215,7 @@ function ReplySheet({ review, onClose }: { review: Review | null; onClose: () =>
               />
               <div className="flex items-center gap-2">
                 <p className={cn("flex-1 text-xs", error ? "font-medium text-error" : "text-ink-500")}>
-                  {error ?? "Satu balasan per ulasan. Balasan tampil di bawah ulasan pada detail produk."}
+                  {error ?? "Setiap ulasan bisa dibalas sekali. Balasan akan muncul di halaman produk."}
                 </p>
                 <p className={cn("text-xs font-medium", text.length > REVIEW_TEXT_MAX ? "text-error" : "text-ink-500")}>
                   {text.length}/{REVIEW_TEXT_MAX}

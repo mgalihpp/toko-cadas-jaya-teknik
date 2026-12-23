@@ -53,7 +53,7 @@ export function CartPage() {
         <StatusPanel
           icon={LogInIcon}
           title="Masuk untuk melihat keranjang"
-          description="Keranjangmu tersimpan di akun. Masuk atau daftar dulu untuk menambah dan memesan barang."
+          description="Masuk atau daftar dulu untuk menyimpan barang dan membuat pesanan."
         >
           <MLink href="/masuk?next=/keranjang" className="h-[46px] px-6">
             Masuk
@@ -67,7 +67,7 @@ export function CartPage() {
           icon={ShieldAlertIcon}
           tone="error"
           title="Keranjang khusus pelanggan"
-          description="Akun admin tidak dapat berbelanja. Masuk dengan akun pelanggan untuk memakai keranjang."
+          description="Untuk berbelanja, masuk dengan akun pelanggan."
         >
           <MLink href="/admin" variant="secondary" className="h-[46px] px-6">
             Ke Panel Admin
@@ -121,7 +121,7 @@ function CartBody({
         <div className="bg-white px-3 py-2">
           <div className="flex items-center gap-2.5 rounded-[10px] border border-info-border bg-info-soft px-2.5 py-2">
             <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
-            <p className="text-[13px] text-ink-900">Stok baru dikunci setelah kamu menyelesaikan checkout.</p>
+            <p className="text-[13px] text-ink-900">Barang akan kami sisihkan setelah kamu membuat pesanan.</p>
           </div>
         </div>
         <div className="h-2" />
@@ -168,7 +168,7 @@ function CartBody({
           disabled={chosen.length === 0}
           onClick={() => router.push("/checkout")}
         >
-          Checkout ({chosen.length})
+          Buat pesanan ({chosen.length})
         </MButton>
       </StickyBar>
     </>

@@ -234,9 +234,9 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
       </Section>
 
       <section className="flex flex-col gap-2.5 bg-white p-3">
-        <h2 className="text-[15px] font-bold text-ink-900">Batas bayar pesanan transfer</h2>
+        <h2 className="text-[15px] font-bold text-ink-900">Batas waktu pembayaran transfer</h2>
         <div className="flex items-center gap-2">
-          <p className="text-sm text-ink-500">Batalkan otomatis setelah</p>
+          <p className="text-sm text-ink-500">Batalkan pesanan setelah</p>
           <div className="flex h-9 items-center overflow-hidden rounded-lg border-[1.5px] border-ink-200">
             <button
               type="button"
@@ -267,7 +267,7 @@ function SettingsForm({ initial }: { initial: StoreSettingsValues }) {
             {errors.paymentWindowHours}
           </p>
         ) : null}
-        <p className="text-xs text-ink-500">Usulan awal 24 jam. Sesuaikan dengan kebiasaan toko.</p>
+        <p className="text-xs text-ink-500">Batas awalnya 24 jam. Kamu bisa mengubahnya sesuai kebutuhan toko.</p>
       </section>
 
       <StickyBar>

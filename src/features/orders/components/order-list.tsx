@@ -216,7 +216,7 @@ export function OrderHistory() {
       <EmptyState
         icon={ReceiptTextIcon}
         title="Pesanan khusus pelanggan"
-        description="Akun admin mengelola pesanan lewat panel admin."
+        description="Untuk mengelola pesanan, buka panel admin."
         action={
           <MLink href="/admin/pesanan" className="h-[46px] px-6">
             Ke panel admin

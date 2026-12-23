@@ -58,7 +58,7 @@ export function LoginForm({ next }: { next: string }) {
           </AuthBanner>
         ) : toCheckout ? (
           <AuthBanner tone="info" icon={ShoppingCartIcon}>
-            Masuk dulu untuk lanjut checkout. Isi keranjangmu tetap tersimpan.
+            Masuk dulu untuk memesan. Isi keranjangmu tetap tersimpan.
           </AuthBanner>
         ) : null}
         <AuthField
