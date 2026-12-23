@@ -11,7 +11,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, loginSchema, type FieldErrors, type LoginInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { AuthBanner, AuthDesktopTitle, AuthFootnote, AuthTabs } from "./auth-shell";
+import { AuthBanner, AuthDesktopTitle, AuthFootnote, AuthTabs, authFormClass } from "./auth-shell";
 
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
@@ -53,7 +53,7 @@ export function LoginForm({ next }: { next: string }) {
     <>
       <AuthDesktopTitle>Selamat datang</AuthDesktopTitle>
       <AuthTabs active="masuk" next={next} />
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
+      <form onSubmit={handleSubmit} noValidate className={authFormClass}>
         {formError ? (
           <AuthBanner tone="error" title="Gagal masuk">
             {formError}

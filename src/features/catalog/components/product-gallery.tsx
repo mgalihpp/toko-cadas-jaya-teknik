@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { shareProduct } from "./product-detail-share";
 import { ProductImage } from "./product-image";
 
-const overlayButton =
+export const overlayButton =
   "relative flex size-10 items-center justify-center rounded-full bg-[rgba(15,36,56,.6)] text-white";
 
 const arrowButton =

@@ -3,6 +3,7 @@
 import { CameraIcon, CircleAlertIcon, Loader2Icon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useUploadThing } from "@/lib/uploadthing";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { REVIEW_PHOTO_MAX, REVIEW_PHOTO_MAX_MB, type ReviewPhotoInput } from "../schemas";
 
@@ -17,6 +18,26 @@ type Props = {
   onChange: (photos: ReviewPhotoInput[]) => void;
   onUploadingChange?: (uploading: boolean) => void;
 };
+
+function PhotoRules() {
+  return (
+    <p className="text-xs leading-normal text-ink-500">
+      Maksimal {REVIEW_PHOTO_MAX} foto. Format JPG, PNG, atau WebP, masing-masing sampai {REVIEW_PHOTO_MAX_MB} MB.
+    </p>
+  );
+}
+
+export function ReviewPhotosSkeleton() {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-bold text-ink-900">
+        Foto <span className="font-normal text-ink-500">(opsional)</span>
+      </p>
+      <Skeleton className="size-[76px] rounded-[10px]" />
+      <PhotoRules />
+    </div>
+  );
+}
 
 export function ReviewPhotosField({ photos, onChange, onUploadingChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
@@ -120,9 +141,7 @@ export function ReviewPhotosField({ photos, onChange, onUploadingChange }: Props
           {error.message}
         </p>
       ) : null}
-      <p className="text-xs leading-normal text-ink-500">
-        Maksimal {REVIEW_PHOTO_MAX} foto. Format JPG, PNG, atau WebP, masing-masing sampai {REVIEW_PHOTO_MAX_MB} MB.
-      </p>
+      <PhotoRules />
       <input
         ref={input}
         type="file"

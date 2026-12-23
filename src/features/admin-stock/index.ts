@@ -1,1 +1,1 @@
-export { StockList } from "./components/stock-list";
+export { StockList, StockListSkeleton } from "./components/stock-list";

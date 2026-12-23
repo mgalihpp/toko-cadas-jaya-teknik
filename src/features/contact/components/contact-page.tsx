@@ -7,7 +7,7 @@ import { DesktopBreadcrumb } from "@/components/desktop/breadcrumb";
 import { MLink } from "@/components/mobile/m-button";
 import { TopBar } from "@/components/mobile/top-bar";
 import { ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { describeOpeningHours } from "../opening-hours";
@@ -68,19 +68,7 @@ export function ContactPage() {
     <div className="flex flex-1 flex-col">
       <TopBar title="Kontak dan lokasi" backHref="/saya" cart={false} className="lg:hidden" />
       <DesktopBreadcrumb items={[{ label: "Kontak" }]} />
-      {isPending ? (
-        <div role="status" aria-label="Memuat informasi kontak" className={columnsClass}>
-          <Skeleton className="mb-px h-[190px] rounded-none lg:mb-0 lg:h-[420px] lg:flex-1 lg:rounded-[12px]" />
-          <div className={cn(cardClass, "gap-px lg:gap-4")}>
-            <Skeleton className="hidden h-[30px] w-3/5 lg:block" />
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-[64px] rounded-none lg:rounded-lg" />
-            ))}
-            <Skeleton className="hidden h-[64px] rounded-lg lg:block" />
-            <Skeleton className="hidden h-[50px] rounded-[10px] lg:block" />
-          </div>
-        </div>
-      ) : isError ? (
+      {isError ? (
         <ErrorState
           title="Gagal memuat informasi kontak"
           onRetry={() => void refetch()}
@@ -110,7 +98,7 @@ export function ContactPage() {
               Buka di peta
             </a>
           </div>
-          <div className={cn(cardClass, "lg:gap-1")}>
+          <div className={cn(cardClass, "lg:gap-1")} aria-busy={isPending}>
             <h1 className="hidden text-[22px] leading-[1.35] font-bold text-ink-900 lg:block">Kontak dan lokasi</h1>
             <Row
               icon={MapPinIcon}
@@ -123,7 +111,12 @@ export function ContactPage() {
                 ) : null
               }
             >
-              {address ? <span className="whitespace-pre-line">{address}</span> : <NotSet />}
+              {isPending ? (
+                <>
+                  <SkeletonText lines={3} className="lg:hidden" />
+                  <SkeletonText lines={2} className="hidden lg:flex" />
+                </>
+              ) : address ? <span className="whitespace-pre-line">{address}</span> : <NotSet />}
             </Row>
             <Row
               icon={PhoneIcon}
@@ -136,17 +129,21 @@ export function ContactPage() {
                 ) : null
               }
             >
-              {phone || <NotSet />}
+              {isPending ? <SkeletonText bar="w-32" /> : phone || <NotSet />}
             </Row>
             <Row icon={ClockIcon} label="Jam operasional">
-              {hours?.open ? hours.open : <NotSet />}
+              {isPending ? <SkeletonText bar="w-44" /> : hours?.open ? hours.open : <NotSet />}
             </Row>
-            {hours?.closed ? (
+            {isPending || hours?.closed ? (
               <Row icon={CalendarIcon} label="Hari libur">
-                {hours.closed}
+                {hours?.closed ?? <SkeletonText bar="w-20" />}
               </Row>
             ) : null}
-            {phone ? (
+            {isPending ? (
+              <div className="p-4 lg:p-0">
+                <Skeleton className="h-[50px] rounded-[10px]" />
+              </div>
+            ) : phone ? (
               <div className="p-4 lg:p-0">
                 <MLink href={tel} size="lg" block>
                   <PhoneIcon className="size-[18px]" />

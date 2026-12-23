@@ -10,7 +10,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, registerSchema, type FieldErrors, type RegisterInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { AuthDesktopTitle, AuthFootnote, AuthTabs } from "./auth-shell";
+import { AuthDesktopTitle, AuthFootnote, AuthTabs, authFormClass } from "./auth-shell";
 
 const EMPTY: RegisterInput = { name: "", email: "", phone: "", password: "" };
 
@@ -55,7 +55,7 @@ export function RegisterForm({ next }: { next: string }) {
     <>
       <AuthDesktopTitle>Buat akun baru</AuthDesktopTitle>
       <AuthTabs active="daftar" next={next} />
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0">
+      <form onSubmit={handleSubmit} noValidate className={authFormClass}>
         <AuthField
           id="name"
           label="Nama lengkap"

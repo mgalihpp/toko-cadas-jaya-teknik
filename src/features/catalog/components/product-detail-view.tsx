@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DesktopBreadcrumb } from "@/components/desktop/breadcrumb";
 import { Stars } from "@/components/shared";
+import { SkeletonText } from "@/components/ui/skeleton";
 import { todayHours } from "@/features/admin-settings/hours";
 import { ProductReviews } from "@/features/reviews";
 import { formatRating, formatRupiah } from "@/lib/format";
@@ -18,8 +19,9 @@ import { ProductBadge, ProductCard } from "./product-card";
 import { DESKTOP_RELATED_LIMIT, productDetailRelatedInput } from "./product-detail-related";
 import { ProductDetailTabs } from "./product-detail-tabs";
 import { ProductGallery } from "./product-gallery";
+import { ProductCardSkeleton } from "./skeletons";
 
-function Divider() {
+export function Divider() {
   return <div className="h-2 shrink-0 bg-ink-50 lg:hidden" />;
 }
 
@@ -32,9 +34,9 @@ function SpecRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function StoreCard({ className }: { className?: string }) {
+export function StoreCard({ className }: { className?: string }) {
   const trpc = useTRPC();
-  const { data } = useQuery(trpc.settings.get.queryOptions());
+  const { data, isPending } = useQuery(trpc.settings.get.queryOptions());
   const hours = data?.openingHours ? todayHours(data.openingHours) : null;
   return (
     <section className={cn("flex items-center gap-2.5 bg-white p-3", className)}>
@@ -43,6 +45,7 @@ function StoreCard({ className }: { className?: string }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-[15px] font-bold text-ink-900">Cadas Jaya Teknik</p>
+        {isPending ? <SkeletonText className="text-xs" bar="w-40" /> : null}
         {hours ? (
           <p className={cn("text-xs font-medium", hours.open ? "text-success" : "text-ink-500")}>
             {hours.open
@@ -61,6 +64,28 @@ function StoreCard({ className }: { className?: string }) {
   );
 }
 
+const relatedClass = "flex flex-col gap-2.5 bg-white p-3 lg:mt-9 lg:gap-4 lg:bg-transparent lg:p-0";
+const relatedTitleClass = "flex-1 text-base font-bold text-ink-900 lg:text-[22px] lg:leading-[1.35]";
+const relatedGridClass =
+  "cjt-no-scrollbar flex gap-2.5 overflow-x-auto lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible";
+const relatedCardClass = "w-[138px] shrink-0 lg:w-auto";
+
+export function RelatedProductsSkeleton() {
+  return (
+    <>
+      <Divider />
+      <div className={relatedClass} aria-hidden>
+        <p className={relatedTitleClass}>Produk serupa</p>
+        <div className={relatedGridClass}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <ProductCardSkeleton key={i} className={relatedCardClass} />
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 function RelatedProducts({ product }: { product: ProductDetail }) {
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(
@@ -71,15 +96,9 @@ function RelatedProducts({ product }: { product: ProductDetail }) {
   return (
     <>
       <Divider />
-      <section
-        className="flex flex-col gap-2.5 bg-white p-3 lg:mt-9 lg:gap-4 lg:bg-transparent lg:p-0"
-        aria-labelledby="produk-serupa"
-      >
+      <section className={relatedClass} aria-labelledby="produk-serupa">
         <div className="flex items-center">
-          <h2
-            id="produk-serupa"
-            className="flex-1 text-base font-bold text-ink-900 lg:text-[22px] lg:leading-[1.35]"
-          >
+          <h2 id="produk-serupa" className={relatedTitleClass}>
             Produk serupa
           </h2>
           <Link
@@ -89,12 +108,12 @@ function RelatedProducts({ product }: { product: ProductDetail }) {
             Semua
           </Link>
         </div>
-        <div className="cjt-no-scrollbar flex gap-2.5 overflow-x-auto lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible">
+        <div className={relatedGridClass}>
           {items.map((item, i) => (
             <ProductCard
               key={item.id}
               product={item}
-              className={cn("w-[138px] shrink-0 lg:w-auto", i >= RELATED_LIMIT && "max-lg:hidden")}
+              className={cn(relatedCardClass, i >= RELATED_LIMIT && "max-lg:hidden")}
             />
           ))}
         </div>
@@ -255,7 +274,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
       <Divider />
       <StoreCard className="lg:hidden" />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<RelatedProductsSkeleton />}>
         <RelatedProducts product={product} />
       </Suspense>
     </div>

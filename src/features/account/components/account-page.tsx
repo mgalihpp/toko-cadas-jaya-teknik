@@ -19,7 +19,7 @@ import {
 import Link from "next/link";
 import { CartButton } from "@/components/mobile/header-buttons";
 import { MLink } from "@/components/mobile/m-button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton";
 import { useIsCustomer } from "@/features/cart";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -43,11 +43,13 @@ function MenuRow({
   icon: Icon,
   label,
   onClick,
+  disabled,
 }: {
   href?: string;
   icon: LucideIcon;
   label: string;
   onClick?: () => void;
+  disabled?: boolean;
 }) {
   const content = (
     <>
@@ -62,7 +64,7 @@ function MenuRow({
       {content}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} className={cls}>
+    <button type="button" onClick={onClick} disabled={disabled} className={cls}>
       {content}
     </button>
   );
@@ -113,6 +115,11 @@ export function AccountPage() {
               <p className="truncate text-lg font-bold text-white">{session.user.name}</p>
               <p className="truncate text-[13px] text-[#CFE4F6]">{session.user.email}</p>
             </div>
+          ) : sessionPending ? (
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 opacity-40">
+              <SkeletonText className="text-lg" bar="w-32" />
+              <SkeletonText className="text-[13px]" bar="w-44" />
+            </div>
           ) : (
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="text-lg font-bold text-white">Halo, Pengunjung</p>
@@ -136,9 +143,16 @@ export function AccountPage() {
             </div>
           </dl>
         ) : sessionPending ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-[19px]" />
-            <Skeleton className="h-[19px]" />
+          <div className="flex flex-col gap-3 text-sm leading-[1.35]">
+            {[
+              { label: "Nama", bar: "w-28" },
+              { label: "Email", bar: "w-44" },
+            ].map(({ label, bar }) => (
+              <div key={label} className="flex items-center gap-2">
+                <span className="flex-1 text-ink-500">{label}</span>
+                <SkeletonText bar={bar} />
+              </div>
+            ))}
           </div>
         ) : (
           <div className="flex items-center gap-4">
@@ -197,8 +211,8 @@ export function AccountPage() {
         <MenuRow href="/pesanan" icon={ReceiptTextIcon} label="Riwayat pesanan" />
         <MenuRow href="/kontak" icon={PhoneIcon} label="Kontak dan lokasi toko" />
         <MenuRow href="/privasi" icon={ShieldCheckIcon} label="Kebijakan privasi" />
-        {session ? (
-          <MenuRow icon={LogOutIcon} label="Keluar" onClick={logout} />
+        {session || sessionPending ? (
+          <MenuRow icon={LogOutIcon} label="Keluar" onClick={logout} disabled={sessionPending} />
         ) : (
           <div className="flex flex-col gap-2.5 p-4">
             <MLink href="/masuk?next=/saya" size="lg" block>

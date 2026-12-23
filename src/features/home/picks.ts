@@ -1,3 +1,4 @@
+export const HERO_PHOTOS = 4;
 export const FEATURED_COUNT = 5;
 export const USED_COUNT = 3;
 export const RECOMMENDED_COUNT = 10;

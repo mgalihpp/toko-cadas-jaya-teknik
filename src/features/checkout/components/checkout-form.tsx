@@ -29,7 +29,15 @@ import {
   type CheckoutField,
   type CheckoutValues,
 } from "../schemas";
-import { checkoutCardClass, HoldNote, OrderLine, Section, Totals } from "./checkout-parts";
+import {
+  checkoutCardClass,
+  checkoutColumnsClass,
+  HoldNote,
+  OrderLine,
+  Section,
+  StoreLineSkeleton,
+  Totals,
+} from "./checkout-parts";
 
 function Field({
   id,
@@ -181,9 +189,7 @@ export function CheckoutForm({
     }
   }
 
-  const storeAddress = settings.isPending
-    ? "Memuat alamat toko…"
-    : settings.data?.address || "Alamat toko belum tersedia. Hubungi toko.";
+  const storeAddress = settings.data?.address || "Alamat toko belum tersedia. Hubungi toko.";
   const hours = settings.data?.openingHours ? todayHours(settings.data.openingHours) : null;
   const storeLine = `${storeAddress}${hours?.open ? ` · Buka ${hours.from.replace(":", ".")} – ${hours.to.replace(":", ".")}` : ""}`;
   const shippingValue = values.fulfillment === "kirim" ? "Dikonfirmasi toko" : "Rp0";
@@ -217,7 +223,7 @@ export function CheckoutForm({
           submit();
         }}
         noValidate
-        className="flex flex-1 flex-col pb-[76px] lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-6 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_422px]"
+        className={checkoutColumnsClass}
       >
         {hasProblem ? (
           <div role="alert" className="bg-white px-3 py-2.5 lg:col-span-2 lg:mb-[18px] lg:bg-transparent lg:p-0">
@@ -265,9 +271,9 @@ export function CheckoutForm({
             {values.fulfillment === "ambil" ? (
               <div className="flex items-center gap-2.5 lg:gap-3 lg:leading-[1.35]">
                 <MapPinIcon className="size-5 shrink-0 text-brand-600 lg:size-[22px]" strokeWidth={1.8} />
-                <div className="flex flex-col gap-0.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="text-sm font-bold text-ink-900">Cadas Jaya Teknik</p>
-                  <p className="text-[13px] text-ink-500">{storeLine}</p>
+                  {settings.isPending ? <StoreLineSkeleton /> : <p className="text-[13px] text-ink-500">{storeLine}</p>}
                 </div>
               </div>
             ) : (
@@ -359,7 +365,7 @@ export function CheckoutForm({
 
         <aside
           aria-label="Ringkasan pesanan"
-          className={cn("hidden flex-col bg-white lg:sticky lg:top-6 lg:flex", checkoutCardClass)}
+          className={cn("hidden flex-col bg-white lg:sticky lg:top-[104px] lg:flex", checkoutCardClass)}
         >
           <h2 className="text-lg leading-[1.35] font-bold text-ink-900">Ringkasan pesanan</h2>
           <ul className="flex flex-col gap-3.5">

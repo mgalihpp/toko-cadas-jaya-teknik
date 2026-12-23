@@ -11,7 +11,7 @@ import { AdminHeader } from "@/components/layout";
 import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { EmptyState, ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -24,7 +24,7 @@ import {
   type SpecRow,
 } from "../schemas";
 import { DeleteProductDialog } from "./delete-product-dialog";
-import { ProductImagesField } from "./product-images-field";
+import { ProductImagesField, ProductImagesSkeleton } from "./product-images-field";
 import { ToggleTrack } from "./toggle-track";
 
 /** Kolom kiri membentang di semua baris, kotak kanan bertumpuk mulai dari atas. */
@@ -140,12 +140,12 @@ function Field({
   phoneHint,
   children,
 }: {
-  id: string;
+  id?: string;
   label: string;
   error?: string;
   hint?: string;
   /** Petunjuk yang hanya tampil di HP. */
-  phoneHint?: string;
+  phoneHint?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -171,6 +171,67 @@ const box = (bad?: boolean) =>
     "w-full rounded-[10px] bg-white px-3 text-[15px] text-ink-900 outline-none placeholder:text-ink-500",
     bad ? "border-2 border-error" : "border-[1.5px] border-ink-200 focus:border-2 focus:border-brand-600",
   );
+
+const pageClass = "flex flex-1 flex-col pb-[76px] lg:pb-0";
+const pairsClass = "contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3.5";
+const segmentedClass = "flex rounded-[10px] bg-ink-50 p-[3px] lg:w-full lg:max-w-[246px]";
+const specsBoxClass = "py-2.5 lg:h-[90px]";
+const descriptionBoxClass = "py-2.5 lg:h-[120px]";
+const visibilityClass = cn("flex flex-col gap-3 bg-white p-3", panelClass, rightColumn);
+const visibilityRowClass = "flex items-center gap-2.5 text-left";
+
+const SKU_HINT = "Opsional. Kosongkan jika tidak punya kode.";
+const STOCK_HINT = "Ubah stok lewat menu Stok";
+const SPECS_HINT = "Tulis satu spesifikasi per baris, misalnya Daya: 550 W";
+
+function VisibilityText() {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="text-sm font-bold text-ink-900">Tampilkan di katalog</span>
+      <span className="text-xs text-ink-500">Jika dimatikan, produk tidak terlihat oleh pelanggan. Datanya tetap tersimpan.</span>
+    </span>
+  );
+}
+
+function DangerZone({ onDelete }: { onDelete?: () => void }) {
+  return (
+    <section
+      aria-labelledby="danger-zone"
+      className={cn("flex flex-col gap-3 border-y border-error-border bg-error-soft p-3", panelClass, rightColumn)}
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 id="danger-zone" className="text-sm font-bold text-error">
+          Zona berbahaya
+        </h2>
+        <p className="text-xs text-ink-700">Produk yang dihapus tidak bisa dikembalikan. Kalau hanya ingin menyembunyikan, matikan &quot;Tampilkan di katalog&quot;.</p>
+      </div>
+      <button
+        type="button"
+        disabled={!onDelete}
+        onClick={onDelete}
+        className="flex h-11 items-center justify-center gap-2 rounded-[10px] border border-error bg-white text-sm font-bold text-error active:bg-error-soft"
+      >
+        <Trash2Icon className="size-[18px]" />
+        Hapus produk
+      </button>
+    </section>
+  );
+}
+
+/** Tanpa `onSave` tombol simpannya mati, dipakai selama data produk masih dimuat. */
+function FormBar({ onCancel, onSave, pending = false }: { onCancel: () => void; onSave?: () => void; pending?: boolean }) {
+  return (
+    <StickyBar className="lg:justify-end lg:gap-3">
+      <MButton variant="outline" size="lg" block className="lg:w-[140px]" onClick={onCancel}>
+        Batal
+      </MButton>
+      <MButton size="lg" block className="lg:w-[200px]" loading={pending} disabled={!onSave} onClick={onSave}>
+        {pending ? null : <CheckIcon className="size-[18px]" />}
+        Simpan produk
+      </MButton>
+    </StickyBar>
+  );
+}
 
 function ProductForm({
   product,
@@ -253,7 +314,7 @@ function ProductForm({
   }
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
+    <div className={pageClass}>
       <AdminHeader title={title} backHref="/admin/produk" />
       <div className={cn("flex flex-1 flex-col", adminContentClass)}>
         {hasErrors ? (
@@ -286,7 +347,7 @@ function ProductForm({
                   onChange={(e) => set("name", e.target.value)}
                 />
               </Field>
-              <Field id="sku" label="Kode produk (SKU)" error={errors.sku} hint="Opsional. Kosongkan jika tidak punya kode.">
+              <Field id="sku" label="Kode produk (SKU)" error={errors.sku} hint={SKU_HINT}>
                 <input
                   id="sku"
                   className={cn(box(Boolean(errors.sku)), "h-12")}
@@ -295,7 +356,7 @@ function ProductForm({
                   onChange={(e) => set("sku", e.target.value)}
                 />
               </Field>
-              <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4 lg:gap-y-3.5">
+              <div className={pairsClass}>
                 <Field id="category" label="Kategori" error={errors.categoryId}>
                   <div className="relative">
                     <select
@@ -321,7 +382,7 @@ function ProductForm({
                   <span id="condition-label" className="text-[13px] font-medium text-ink-900 lg:leading-[1.35]">
                     Kondisi
                   </span>
-                  <div role="radiogroup" aria-labelledby="condition-label" className="flex rounded-[10px] bg-ink-50 p-[3px] lg:w-full lg:max-w-[246px]">
+                  <div role="radiogroup" aria-labelledby="condition-label" className={segmentedClass}>
                     {(
                       [
                         ["baru", "Baru"],
@@ -363,7 +424,7 @@ function ProductForm({
                   id="stock"
                   label="Stok fisik"
                   error={errors.stock}
-                  hint={product ? "Ubah stok lewat menu Stok" : "Barang bekas biasanya 1 unit"}
+                  hint={product ? STOCK_HINT : "Barang bekas biasanya 1 unit"}
                 >
                   <input
                     id="stock"
@@ -378,11 +439,11 @@ function ProductForm({
             </Section>
 
             <Section title="Detail">
-              <Field id="specs" label="Spesifikasi" error={errors.specs} phoneHint="Tulis satu spesifikasi per baris, misalnya Daya: 550 W">
+              <Field id="specs" label="Spesifikasi" error={errors.specs} phoneHint={SPECS_HINT}>
                 <textarea
                   id="specs"
                   rows={3}
-                  className={cn(box(Boolean(errors.specs)), "py-2.5 lg:h-[90px]")}
+                  className={cn(box(Boolean(errors.specs)), specsBoxClass)}
                   placeholder={"Daya: 550 W\nChuck: 13 mm"}
                   value={specsText}
                   onChange={(e) => {
@@ -400,7 +461,7 @@ function ProductForm({
                 <textarea
                   id="description"
                   rows={3}
-                  className={cn(box(Boolean(errors.description)), "py-2.5 lg:h-[120px]")}
+                  className={cn(box(Boolean(errors.description)), descriptionBoxClass)}
                   placeholder="Alat bor untuk bengkel dan proyek harian."
                   value={values.description}
                   onChange={(e) => set("description", e.target.value)}
@@ -409,54 +470,25 @@ function ProductForm({
             </Section>
           </div>
 
-          <section className={cn("flex flex-col gap-3 bg-white p-3", panelClass, rightColumn)}>
+          <section className={visibilityClass}>
             <button
               type="button"
               role="switch"
               aria-checked={values.isActive}
               onClick={() => set("isActive", !values.isActive)}
-              className="flex items-center gap-2.5 text-left"
+              className={visibilityRowClass}
             >
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-sm font-bold text-ink-900">Tampilkan di katalog</span>
-                <span className="text-xs text-ink-500">Jika dimatikan, produk tidak terlihat oleh pelanggan. Datanya tetap tersimpan.</span>
-              </span>
+              <VisibilityText />
               <ToggleTrack on={values.isActive} />
             </button>
           </section>
 
           {product ? (
-            <section
-              aria-labelledby="danger-zone"
-              className={cn("flex flex-col gap-3 border-y border-error-border bg-error-soft p-3", panelClass, rightColumn)}
-            >
-              <div className="flex flex-col gap-0.5">
-                <h2 id="danger-zone" className="text-sm font-bold text-error">
-                  Zona berbahaya
-                </h2>
-                <p className="text-xs text-ink-700">Produk yang dihapus tidak bisa dikembalikan. Kalau hanya ingin menyembunyikan, matikan &quot;Tampilkan di katalog&quot;.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDeleting(true)}
-                className="flex h-11 items-center justify-center gap-2 rounded-[10px] border border-error bg-white text-sm font-bold text-error active:bg-error-soft"
-              >
-                <Trash2Icon className="size-[18px]" />
-                Hapus produk
-              </button>
-            </section>
+            <DangerZone onDelete={() => setDeleting(true)} />
           ) : null}
         </div>
 
-        <StickyBar className="lg:justify-end lg:gap-3">
-          <MButton variant="outline" size="lg" block className="lg:w-[140px]" onClick={() => router.push("/admin/produk")}>
-            Batal
-          </MButton>
-          <MButton size="lg" block className="lg:w-[200px]" loading={pending} onClick={submit}>
-            {pending ? null : <CheckIcon className="size-[18px]" />}
-            Simpan produk
-          </MButton>
-        </StickyBar>
+        <FormBar onCancel={() => router.push("/admin/produk")} onSave={submit} pending={pending} />
       </div>
 
       {product ? (
@@ -470,39 +502,77 @@ function ProductForm({
   );
 }
 
-function ProductFormSkeleton() {
+function InputSkeleton({ bar, className }: { bar: string; className?: string }) {
   return (
-    <div className="flex flex-1 flex-col">
+    <div className={cn(box(), "flex h-12 items-center justify-between", className)}>
+      <SkeletonText className="flex-1" bar={bar} />
+    </div>
+  );
+}
+
+function TextareaSkeleton({ className }: { className: string }) {
+  return (
+    <div className={cn(box(), "overflow-hidden", className)}>
+      <SkeletonText lines={3} />
+    </div>
+  );
+}
+
+export function ProductFormSkeleton() {
+  const router = useRouter();
+  return (
+    <div role="status" className={pageClass}>
+      <span className="sr-only">Memuat produk</span>
       <AdminHeader title="Ubah produk" backHref="/admin/produk" />
-      <div role="status" className={cn("flex flex-col gap-1.5", adminContentClass)}>
-        <span className="sr-only">Memuat produk</span>
-        <div className="contents lg:hidden">
-          <Skeleton className="h-36 rounded-none" />
-          <Skeleton className="h-96 rounded-none" />
-        </div>
-        <div className={cn("hidden", formGrid)}>
-          <div className={cn("flex-col gap-3.5", panelClass, rightColumn, "lg:flex")}>
-            <Skeleton className="h-[18px] w-32" />
-            <Skeleton className="h-[220px] rounded-xl" />
-            <Skeleton className="size-16 rounded-lg" />
-          </div>
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        <div className={formGrid}>
+          <Section title="Foto produk" className={cn(rightColumn, "lg:gap-3")}>
+            <ProductImagesSkeleton />
+          </Section>
           <div className={leftColumn}>
-            {[3, 2].map((rows) => (
-              <div key={rows} className={cn("flex flex-col gap-3.5", panelClass)}>
-                <Skeleton className="h-[18px] w-40" />
-                {Array.from({ length: rows }, (_, i) => (
-                  <div key={i} className="flex flex-col gap-1.5">
-                    <Skeleton className="h-3 w-24" />
-                    <Skeleton className={cn("rounded-[10px]", rows === 3 ? "h-12" : "h-[100px]")} />
+            <Section title="Informasi produk">
+              <Field label="Nama produk">
+                <InputSkeleton bar="w-56" />
+              </Field>
+              <Field label="Kode produk (SKU)" hint={SKU_HINT}>
+                <InputSkeleton bar="w-28" />
+              </Field>
+              <div className={pairsClass}>
+                <Field label="Kategori">
+                  <InputSkeleton bar="w-24" />
+                </Field>
+                <Field label="Kondisi">
+                  <div className={segmentedClass}>
+                    <Skeleton className="h-[42px] flex-1 rounded-lg" />
+                    <span className="flex-1" />
                   </div>
-                ))}
+                </Field>
+                <Field label="Harga (Rp)">
+                  <InputSkeleton bar="w-24" />
+                </Field>
+                <Field label="Stok fisik" hint={STOCK_HINT}>
+                  <InputSkeleton bar="w-6" className="bg-ink-50" />
+                </Field>
               </div>
-            ))}
+            </Section>
+            <Section title="Detail">
+              <Field label="Spesifikasi" phoneHint={SPECS_HINT}>
+                <TextareaSkeleton className={specsBoxClass} />
+              </Field>
+              <Field label="Deskripsi" phoneHint={<SkeletonText bar="w-36" />}>
+                <TextareaSkeleton className={descriptionBoxClass} />
+              </Field>
+            </Section>
           </div>
-          <div className={cn(panelClass, rightColumn)}>
-            <Skeleton className="h-10" />
-          </div>
+          <section className={visibilityClass}>
+            <div className={visibilityRowClass}>
+              <VisibilityText />
+              <Skeleton className="h-[26px] w-11 shrink-0 rounded-full" />
+            </div>
+          </section>
+          <DangerZone />
         </div>
+        <FormBar onCancel={() => router.push("/admin/produk")} />
       </div>
     </div>
   );

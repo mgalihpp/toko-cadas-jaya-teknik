@@ -22,7 +22,7 @@ import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { TopBar } from "@/components/mobile/top-bar";
 import { OrderStatusBadge } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductThumb } from "@/features/cart";
 import { CheckoutStepper, type CheckoutStep } from "@/features/checkout/components/checkout-stepper";
 import { formatRupiah } from "@/lib/format";
@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { PROOF_ACCEPT, PROOF_MAX_BYTES } from "../constants";
 import { useOrder, useSubmitProof } from "../hooks/use-orders";
-import { PaymentCountdown } from "./payment-countdown";
+import { PaymentCountdown, PaymentCountdownSkeleton } from "./payment-countdown";
 import { usePaymentFileDrop } from "./payment-file-drop";
 
 function formatSize(bytes: number) {
@@ -70,12 +70,127 @@ const columnsClass =
   "lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-6 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_422px]";
 const SEND_FAILED = "Bukti transfer gagal dikirim. Periksa koneksi internet, lalu coba lagi.";
 
+const summaryClass = cn(
+  "flex flex-col items-center gap-2 bg-white px-4 py-[18px] lg:col-start-2 lg:row-start-1 lg:items-stretch lg:leading-[1.35]",
+  cardClass,
+);
+const mainColumnClass = "flex flex-col lg:col-start-1 lg:row-start-1 lg:min-w-0 lg:gap-[18px]";
+const sectionClass = cn("flex flex-col gap-2.5 bg-white p-3", cardClass);
+const sectionTitleClass = "text-[15px] font-bold text-ink-900 lg:text-lg lg:leading-[1.35]";
+const bankRowClass = "flex items-center gap-2.5 lg:gap-4 lg:leading-[1.35]";
+const bankNumberClass = "text-lg lg:text-[26px] lg:leading-[1.35]";
+
+/** Tanpa `code` berarti kode dari URL belum terbaca. */
+function PaymentHeader({ code, step = "Pembayaran" }: { code?: string; step?: CheckoutStep }) {
+  return (
+    <>
+      <TopBar
+        title="Pembayaran"
+        backHref={code ? `/pesanan/${code}` : "/pesanan"}
+        cart={false}
+        right={
+          <span className="px-3 text-xs font-medium text-ink-500">{code ?? <SkeletonText bar="w-24" />}</span>
+        }
+        className="lg:hidden"
+      />
+      <h1 className="sr-only hidden lg:block">Pembayaran</h1>
+      <CheckoutStepper current={step} />
+    </>
+  );
+}
+
+function BankIcon() {
+  return (
+    <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-100 lg:size-14 lg:rounded-[12px]">
+      <LandmarkIcon className="size-6 text-brand-600 lg:size-[30px]" strokeWidth={2} />
+    </span>
+  );
+}
+
+function BankRowSkeleton() {
+  return (
+    <div className={bankRowClass}>
+      <BankIcon />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <SkeletonText className="text-sm" bar="w-12" />
+        <SkeletonText className={bankNumberClass} bar="w-32 lg:w-60" />
+        <SkeletonText className="text-[13px]" bar="w-36" />
+      </div>
+      <Skeleton className="h-[38px] w-[78px] rounded-lg lg:w-[122px]" />
+    </div>
+  );
+}
+
+/** Susunannya mengikuti pesanan transfer yang belum dibayar, alasan utama halaman ini dibuka. */
+export function PaymentSkeleton({ code }: { code?: string }) {
+  return (
+    <div role="status" className="flex flex-1 flex-col pb-[76px] lg:pb-0">
+      <span className="sr-only">Memuat pembayaran</span>
+      <PaymentHeader code={code} />
+      <div className={cn("flex flex-col", columnsClass)}>
+        <div className={summaryClass}>
+          <p className="text-[13px] text-ink-500">Total yang harus ditransfer</p>
+          <SkeletonText className="text-[30px] leading-[1.35] lg:text-[36px]" bar="w-48" />
+          <PaymentCountdownSkeleton />
+          <p className="text-xs text-ink-500 lg:hidden">Barang kami sisihkan sampai batas waktu pembayaran.</p>
+          <div className="hidden flex-col gap-3.5 lg:flex">
+            <div className="h-px bg-ink-200" />
+            <div className="flex items-center gap-2 text-sm">
+              <span className="flex-1 text-ink-500">Kode pesanan</span>
+              <span className="font-bold text-ink-900">{code ?? <SkeletonText bar="w-32" />}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="flex-1 text-ink-500">Status</span>
+              <Skeleton className="h-[19px] w-36" />
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="size-12 rounded-lg" />
+              <SkeletonText className="flex-1 text-[13px]" bar="w-4/5" />
+            </div>
+          </div>
+        </div>
+        <div className="h-1.5 lg:hidden" />
+
+        <div className={mainColumnClass}>
+          <div className={sectionClass}>
+            <h2 className={sectionTitleClass}>Transfer ke rekening</h2>
+            <BankRowSkeleton />
+            <div className="flex items-center gap-2.5 rounded-[10px] border border-info-border bg-info-soft px-2.5 py-2 lg:p-3">
+              <InfoIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
+              <p className="text-[13px] text-ink-900">
+                Pastikan nominal transfer sama persis
+                <span className="lg:hidden"> dengan total di atas.</span>
+              </p>
+            </div>
+          </div>
+          <div className="h-1.5 lg:hidden" />
+
+          <div className={sectionClass}>
+            <h2 className={sectionTitleClass}>Bukti transfer</h2>
+            <Skeleton className="h-[132px] rounded-xl lg:h-[204px] lg:rounded-[12px]" />
+            <Skeleton className="hidden h-[52px] w-[260px] rounded-[10px] lg:block" />
+          </div>
+          <div className="h-1.5 lg:hidden" />
+
+          <div className="flex items-center gap-2 bg-white p-3 lg:hidden">
+            <p className="flex-1 text-sm text-ink-500">Status pesanan</p>
+            <Skeleton className="h-[19px] w-36" />
+          </div>
+        </div>
+      </div>
+      <StickyBar className="lg:hidden">
+        <Skeleton className="h-[50px] flex-1 rounded-[10px]" />
+      </StickyBar>
+    </div>
+  );
+}
+
 export function PaymentPage({ code }: { code: string }) {
   const router = useRouter();
   const trpc = useTRPC();
   const isDesktop = useIsDesktop();
   const { data: order, isPending, isError, refetch } = useOrder(code);
-  const { data: settings } = useQuery(trpc.settings.get.queryOptions());
+  const { data: settings, isPending: settingsPending } = useQuery(trpc.settings.get.queryOptions());
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -151,36 +266,11 @@ export function PaymentPage({ code }: { code: string }) {
     }
   }
 
-  const header = (step: CheckoutStep = "Pembayaran") => (
-    <>
-      <TopBar
-        title="Pembayaran"
-        backHref={`/pesanan/${code}`}
-        cart={false}
-        right={<span className="px-3 text-xs font-medium text-ink-500">{code}</span>}
-        className="lg:hidden"
-      />
-      <h1 className="sr-only hidden lg:block">Pembayaran</h1>
-      <CheckoutStepper current={step} />
-    </>
-  );
-
-  if (isPending) {
-    return (
-      <div className="flex flex-1 flex-col">
-        {header()}
-        <div role="status" className={cn("flex flex-col gap-1.5", columnsClass)}>
-          <span className="sr-only">Memuat pembayaran</span>
-          <Skeleton className="h-36 rounded-none lg:h-[340px] lg:rounded-[12px]" />
-          <Skeleton className="h-36 rounded-none lg:h-[320px] lg:rounded-[12px]" />
-        </div>
-      </div>
-    );
-  }
+  if (isPending) return <PaymentSkeleton code={code} />;
   if (isError || !order) {
     return (
       <div className="flex flex-1 flex-col">
-        {header()}
+        <PaymentHeader code={code} />
         <div className="flex flex-col items-center gap-3 p-6 lg:rounded-[12px] lg:border lg:border-ink-200 lg:bg-white lg:py-[90px]">
           <p className="text-center text-sm text-ink-500 lg:text-[15px]">Pesanan tidak ditemukan.</p>
           <MLink href="/pesanan" variant="outline" className="hidden lg:inline-flex">
@@ -195,7 +285,7 @@ export function PaymentPage({ code }: { code: string }) {
   if (!awaiting) {
     return (
       <div className="flex flex-1 flex-col">
-        {header(order.status === "menunggu_pembayaran" ? "Pembayaran" : "Selesai")}
+        <PaymentHeader code={code} step={order.status === "menunggu_pembayaran" ? "Pembayaran" : "Selesai"} />
         <div className="flex flex-col items-center gap-3 bg-white px-4 py-8 lg:rounded-[12px] lg:border lg:border-ink-200 lg:py-[90px]">
           <OrderStatusBadge status={order.status} />
           <p className="text-center text-sm text-ink-500 lg:text-[15px]">
@@ -225,14 +315,11 @@ export function PaymentPage({ code }: { code: string }) {
 
   return (
     <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
-      {header()}
+      <PaymentHeader code={code} />
       <div className={cn("flex flex-col", columnsClass)}>
         <section
           aria-label="Ringkasan pembayaran"
-          className={cn(
-            "flex flex-col items-center gap-2 bg-white px-4 py-[18px] lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1 lg:items-stretch lg:leading-[1.35]",
-            cardClass,
-          )}
+          className={cn(summaryClass, "lg:sticky lg:top-[104px]")}
         >
           <p className="text-[13px] text-ink-500">Total yang harus ditransfer</p>
           <p className="text-[30px] leading-[1.35] font-bold text-brand-700 lg:text-[36px]">
@@ -265,26 +352,26 @@ export function PaymentPage({ code }: { code: string }) {
         </section>
         <div className="h-1.5 lg:hidden" />
 
-        <div className="flex flex-col lg:col-start-1 lg:row-start-1 lg:min-w-0 lg:gap-[18px]">
-          <section className={cn("flex flex-col gap-2.5 bg-white p-3", cardClass)}>
-            <h2 className="text-[15px] font-bold text-ink-900 lg:text-lg lg:leading-[1.35]">Transfer ke rekening</h2>
-            {banks.length === 0 ? (
+        <div className={mainColumnClass}>
+          <section className={sectionClass}>
+            <h2 className={sectionTitleClass}>Transfer ke rekening</h2>
+            {settingsPending ? (
+              <BankRowSkeleton />
+            ) : banks.length === 0 ? (
               <p className="text-sm text-ink-500">Rekening tujuan belum diatur. Hubungi toko.</p>
             ) : (
               banks.map((bank, index) => (
                 <div
                   key={`${bank.bank}-${bank.number}`}
                   className={cn(
-                    "flex items-center gap-2.5 lg:gap-4 lg:leading-[1.35]",
+                    bankRowClass,
                     index > 0 && "lg:border-t lg:border-ink-200 lg:pt-3.5",
                   )}
                 >
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-100 lg:size-14 lg:rounded-[12px]">
-                    <LandmarkIcon className="size-6 text-brand-600 lg:size-[30px]" strokeWidth={2} />
-                  </span>
+                  <BankIcon />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <p className="text-sm font-bold text-ink-900">{bank.bank}</p>
-                    <p className="text-lg font-bold tracking-[0.5px] text-brand-700 lg:text-[26px] lg:leading-[1.35] lg:tracking-[1px] lg:break-all">
+                    <p className={cn(bankNumberClass, "font-bold tracking-[0.5px] text-brand-700 lg:tracking-[1px] lg:break-all")}>
                       {bank.number}
                     </p>
                     <p className="text-[13px] text-ink-500">a.n. {bank.holder}</p>
@@ -314,8 +401,8 @@ export function PaymentPage({ code }: { code: string }) {
           </section>
           <div className="h-1.5 lg:hidden" />
 
-          <section className={cn("flex flex-col gap-2.5 bg-white p-3", cardClass)}>
-            <h2 className="text-[15px] font-bold text-ink-900 lg:text-lg lg:leading-[1.35]">Bukti transfer</h2>
+          <section className={sectionClass}>
+            <h2 className={sectionTitleClass}>Bukti transfer</h2>
             <button
               type="button"
               onClick={choose}

@@ -27,6 +27,8 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore } 
 import { PullToRefresh } from "@/components/mobile/pull-to-refresh";
 import { SheetClose, SheetRoot, SideDrawer } from "@/components/mobile/sheet";
 import { useSwipe } from "@/components/mobile/use-swipe";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -346,8 +348,8 @@ function AdminDrawer({
   );
 }
 
-function AdminSidebar({ user, counts }: { user: AdminShellUser; counts: Counts }) {
-  const pathname = usePathname();
+/** Tanpa `user`, nama dan email diganti garis selama sesi masih dicek. */
+function AdminSidebar({ pathname, user, counts }: { pathname: string; user?: AdminShellUser; counts?: Counts }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   return (
@@ -364,7 +366,7 @@ function AdminSidebar({ user, counts }: { user: AdminShellUser; counts: Counts }
       <nav aria-label="Menu admin" className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
         {DRAWER_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
-          const count = item.count ? counts[item.count] : 0;
+          const count = item.count ? (counts?.[item.count] ?? 0) : 0;
           const Icon = item.desktop?.icon ?? item.icon;
           return (
             <Link
@@ -392,8 +394,14 @@ function AdminSidebar({ user, counts }: { user: AdminShellUser; counts: Counts }
           <UserIcon className="size-5 text-brand-600" strokeWidth={2} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[13px] font-bold text-white">{user.name}</span>
-          <span className="truncate text-[11px] text-brand-300">{user.email}</span>
+          {user ? (
+            <>
+              <span className="truncate text-[13px] font-bold text-white">{user.name}</span>
+              <span className="truncate text-[11px] text-brand-300">{user.email}</span>
+            </>
+          ) : (
+            <Skeleton className="h-9 opacity-30" />
+          )}
         </span>
         <button
           type="button"
@@ -452,6 +460,21 @@ function AdminBottomNav({ pendingOrders, onMenu }: { pendingOrders: number; onMe
   );
 }
 
+/** Rangka panel selama sesi dicek di server. Isi halamannya belum diketahui, jadi hanya spinner. */
+export function AdminShellSkeleton() {
+  return (
+    <div className="flex flex-1 flex-col lg:flex-row">
+      <AdminSidebar pathname="" />
+      <div className="flex flex-1 flex-col lg:min-w-0">
+        <div className="h-[60px] shrink-0 bg-gradient-to-b from-brand-900 to-brand-700 lg:h-[68px] lg:border-b lg:border-ink-200 lg:bg-none lg:bg-white" />
+        <div className="flex flex-1 items-center justify-center text-ink-500">
+          <Spinner className="size-6" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdminShell({
   user,
   children,
@@ -495,7 +518,7 @@ export function AdminShell({
   return (
     <MenuContext.Provider value={() => setOpen(true)}>
       <div data-admin-shell className="flex flex-1 flex-col lg:flex-row">
-        <AdminSidebar user={user} counts={counts} />
+        <AdminSidebar pathname={pathname} user={user} counts={counts} />
         <main className={cn("flex flex-1 flex-col lg:min-w-0 lg:pb-0", showNav && "pb-[68px]")}>{children}</main>
       </div>
       {showNav ? <AdminBottomNav pendingOrders={awaiting} onMenu={() => setOpen(true)} /> : null}

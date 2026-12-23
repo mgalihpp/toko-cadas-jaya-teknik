@@ -1,6 +1,21 @@
-import { TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, ShieldCheckIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+
+/*
+ * Bagian formulir yang tidak bergantung data ada di berkas ini,
+ * supaya formulir asli dan kerangkanya selalu berukuran sama.
+ */
+
+export const authFormClass = "flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0";
+export const adminFormClass =
+  "relative z-10 mx-4 -mt-6 flex flex-col gap-3.5 rounded-2xl bg-white p-[18px] shadow-[0_8px_24px_rgba(10,40,70,.14)] lg:mx-0 lg:mt-0 lg:gap-4 lg:rounded-none lg:p-0 lg:shadow-none";
+export const authLabelClass = "text-[13px] font-medium text-ink-900";
+export const authInputClass = "flex h-12 items-center gap-2 rounded-[10px] bg-white px-3";
+export const authHintClass = "text-xs font-medium text-ink-500";
+
+export const FORGOT_INTRO = "Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.";
+export const RESET_INTRO = "Pakai minimal 8 karakter dan pilih kata sandi yang belum pernah kamu gunakan.";
 
 /** Judul formulir yang di HP tidak ada karena tab sudah menjelaskannya. */
 export function AuthDesktopTitle({ children }: { children: React.ReactNode }) {
@@ -91,4 +106,46 @@ export function AuthFootnote() {
       Cadas Jaya Teknik.
     </p>
   );
+}
+
+export function AuthIntro({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <h1 className="text-lg font-bold text-ink-900 lg:text-[30px] lg:leading-[1.35]">{title}</h1>
+      <p className="text-sm text-ink-500">{children}</p>
+    </div>
+  );
+}
+
+export function BackToLogin() {
+  return (
+    <Link href="/masuk" className="flex items-center justify-center gap-1.5 text-[13px] font-bold text-brand-600">
+      <ArrowLeftIcon className="size-4" />
+      Kembali ke halaman masuk
+    </Link>
+  );
+}
+
+export function AdminLoginIntro() {
+  return (
+    <div className="flex flex-col gap-2.5 bg-gradient-to-b from-brand-900 to-brand-600 px-5 pt-14 pb-14 lg:gap-4 lg:bg-none lg:p-0">
+      <span className="flex size-[52px] items-center justify-center rounded-[14px] bg-white lg:size-14 lg:rounded-[16px] lg:bg-brand-100">
+        <ShieldCheckIcon className="size-7 text-brand-600 lg:size-8" strokeWidth={1.8} />
+      </span>
+      <h1 className="text-[26px] leading-[1.35] font-bold text-white lg:text-[28px] lg:text-ink-900">
+        <span className="lg:hidden">Panel Admin</span>
+        <span className="hidden lg:inline">Masuk ke panel admin</span>
+      </h1>
+      <p className="text-sm text-[#CFE4F6] lg:leading-[1.35] lg:text-ink-500">
+        <span className="lg:hidden">Masuk dengan akun pengelola toko.</span>
+        <span className="hidden lg:inline">
+          Khusus pengelola toko. Halaman admin tidak bisa dibuka tanpa masuk dulu.
+        </span>
+      </p>
+    </div>
+  );
+}
+
+export function AdminLoginNote() {
+  return <p className="text-center text-xs text-ink-500 lg:hidden">Masuk untuk membuka panel admin.</p>;
 }

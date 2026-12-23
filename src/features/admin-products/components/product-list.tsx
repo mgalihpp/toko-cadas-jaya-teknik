@@ -4,8 +4,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, EyeIcon, EyeOffIcon, PackageIcon, PencilIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
-import { adminContentClass } from "@/components/desktop/admin-ui";
-import { DesktopPagination } from "@/components/desktop/pagination";
+import { adminContentClass, AdminListSearch } from "@/components/desktop/admin-ui";
+import { DesktopPagination, DesktopPaginationSkeleton } from "@/components/desktop/pagination";
 import { DesktopSelect } from "@/components/desktop/select";
 import { useIsDesktop } from "@/components/desktop/use-is-desktop";
 import { AdminHeader, AdminHeaderAction } from "@/components/layout";
@@ -13,7 +13,7 @@ import { MButton, MLink } from "@/components/mobile/m-button";
 import { StickyBar } from "@/components/mobile/sticky-bar";
 import { SwipeRow } from "@/components/mobile/swipe-row";
 import { EmptyState, ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ProductBadge } from "@/features/catalog";
 import { ProductThumb } from "@/features/cart";
 import { formatRupiah } from "@/lib/format";
@@ -49,16 +49,7 @@ const listInput = (status: StatusFilter, condition: ConditionFilter) => ({
 
 export function ProductList() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-1 flex-col">
-          <AdminHeader title="Produk" />
-          <div className={adminContentClass}>
-            <ListSkeleton />
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<ProductListSkeleton />}>
       <ProductListContent />
     </Suspense>
   );
@@ -117,7 +108,7 @@ function ProductListContent() {
   const bulkPending = (isActive: boolean) => setManyActive.isPending && setManyActive.variables.isActive === isActive;
 
   return (
-    <div className="flex flex-1 flex-col pb-[76px] lg:pb-0">
+    <div className={pageClass}>
       <AdminHeader
         title="Produk"
         right={
@@ -152,26 +143,11 @@ function ProductListContent() {
           </div>
         </div>
       ) : null}
-      <div className="cjt-no-scrollbar flex gap-2 overflow-x-auto border-b border-ink-200 bg-white px-3 py-2.5 lg:hidden">
-        {PHONE_FILTERS.map((f, i) => {
-          const active = !categoryId && status === f.status && condition === f.condition;
-          return (
-            <button
-              key={f.label}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setFilters({ status: f.status, kondisi: f.condition, kategori: null })}
-              className={cn(
-                "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[17px] border-[1.5px] px-3.5 text-[13px] font-bold whitespace-nowrap",
-                active ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-900",
-              )}
-            >
-              {f.label}
-              {counts[i] !== undefined ? <span className="font-medium opacity-80">{counts[i]}</span> : null}
-            </button>
-          );
-        })}
-      </div>
+      <PhoneFilters
+        active={categoryId ? -1 : PHONE_FILTERS.findIndex((f) => f.status === status && f.condition === condition)}
+        counts={counts}
+        onPick={(f) => setFilters({ status: f.status, kondisi: f.condition, kategori: null })}
+      />
 
       <div className={cn("flex flex-1 flex-col", adminContentClass)}>
         {selected.length > 0 ? (
@@ -204,48 +180,15 @@ function ProductListContent() {
             </MButton>
           </div>
         ) : (
-          <div className="hidden flex-wrap items-center gap-2.5 lg:flex">
-            <label className="flex h-11 min-w-0 flex-1 basis-[480px] items-center gap-2 rounded-[10px] border-[1.5px] border-ink-200 bg-white px-3 focus-within:border-brand-600 xl:basis-0">
-              <SearchIcon className="size-[18px] shrink-0 text-ink-500" strokeWidth={2} aria-hidden />
-              <input
-                type="search"
-                aria-label="Cari nama produk"
-                placeholder="Cari nama produk"
-                maxLength={100}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-500"
-              />
-            </label>
-            <DesktopSelect
-              label="Kategori"
-              className="order-1 max-w-[220px] xl:order-none"
-              value={categoryId ?? "semua"}
-              options={[
-                { value: "semua", label: "Semua kategori" },
-                ...(categories.data ?? []).map((c) => ({ value: c.id, label: c.name })),
-              ]}
-              onChange={(value) => setFilters({ kategori: value })}
-            />
-            <DesktopSelect
-              label="Kondisi"
-              className="order-1 xl:order-none"
-              value={condition}
-              options={CONDITION_OPTIONS}
-              onChange={(value) => setFilters({ kondisi: value })}
-            />
-            <DesktopSelect
-              label="Status"
-              className="order-1 xl:order-none"
-              value={status}
-              options={STATUS_OPTIONS}
-              onChange={(value) => setFilters({ status: value })}
-            />
-            <MLink href="/admin/produk/baru" size="sm" className="px-5 text-[15px]">
-              <PlusIcon className="size-[18px]" />
-              Tambah produk
-            </MLink>
-          </div>
+          <DesktopFilters
+            text={text}
+            onText={setText}
+            categoryId={categoryId}
+            categories={categories.data}
+            condition={condition}
+            status={status}
+            onChange={setFilters}
+          />
         )}
 
         {products.isPending ? (
@@ -271,7 +214,7 @@ function ProductListContent() {
           <>
             <ul className="lg:hidden">
               {items.map((p) => (
-                <li key={p.id} className="border-b border-ink-200 bg-white">
+                <li key={p.id} className={phoneItemClass}>
                   <SwipeRow
                     actionWidth={168}
                     actions={
@@ -295,7 +238,7 @@ function ProductListContent() {
                       </>
                     }
                   >
-                    <Link href={`/admin/produk/${p.id}`} className="flex items-center gap-3 p-3">
+                    <Link href={`/admin/produk/${p.id}`} className={phoneRowClass}>
                       <ProductThumb src={p.thumbnailUrl} alt="" className="size-[60px] rounded-[10px]" />
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <p className="line-clamp-2 text-sm font-medium text-ink-900">{p.name}</p>
@@ -324,7 +267,7 @@ function ProductListContent() {
             <div aria-busy={products.isPlaceholderData} className={cn("hidden lg:block", products.isPlaceholderData && "opacity-60")}>
               <ProductTable items={items} selected={selected} onToggle={toggleSelected} onDelete={setDeleting} />
             </div>
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className={tableFooterClass}>
               <p role="status" className="flex-1 text-[13px] leading-[1.35] font-medium text-ink-500">
                 {`Menampilkan ${firstRow}–${firstRow + items.length - 1} dari ${total} produk`}
               </p>
@@ -334,12 +277,7 @@ function ProductListContent() {
         )}
       </div>
 
-      <StickyBar className="bottom-[68px] lg:hidden">
-        <MLink href="/admin/produk/baru" size="lg" block>
-          <PlusIcon className="size-[18px]" />
-          Tambah produk
-        </MLink>
-      </StickyBar>
+      <PhoneAddBar />
       <DeleteProductDialog product={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
     </div>
   );
@@ -347,22 +285,151 @@ function ProductListContent() {
 
 const desktopStatePanel = "lg:rounded-[12px] lg:border lg:border-ink-200 lg:bg-white";
 
+const pageClass = "flex flex-1 flex-col pb-[76px] lg:pb-0";
+const phoneItemClass = "border-b border-ink-200 bg-white";
+const phoneRowClass = "flex items-center gap-3 p-3";
+const tableFooterClass = "hidden items-center gap-2 lg:flex";
+
+function PhoneFilters({
+  active,
+  counts,
+  onPick,
+}: {
+  active: number;
+  counts?: (number | undefined)[];
+  onPick?: (filter: (typeof PHONE_FILTERS)[number]) => void;
+}) {
+  return (
+    <div className="cjt-no-scrollbar flex gap-2 overflow-x-auto border-b border-ink-200 bg-white px-3 py-2.5 lg:hidden">
+      {PHONE_FILTERS.map((f, i) => (
+        <button
+          key={f.label}
+          type="button"
+          aria-pressed={i === active}
+          onClick={() => onPick?.(f)}
+          className={cn(
+            "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[17px] border-[1.5px] px-3.5 text-[13px] font-bold whitespace-nowrap",
+            i === active ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-900",
+          )}
+        >
+          {f.label}
+          {/* Tempatnya sudah disediakan, jadi chip tidak melebar saat jumlahnya datang. */}
+          <span className="min-w-[2ch] text-center font-medium opacity-80">{counts?.[i]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function DesktopFilters({
+  text = "",
+  onText,
+  categoryId,
+  categories = [],
+  condition = "semua",
+  status = "semua",
+  onChange,
+}: {
+  text?: string;
+  onText?: (text: string) => void;
+  categoryId?: string;
+  categories?: { id: string; name: string }[];
+  condition?: ConditionFilter;
+  status?: StatusFilter;
+  onChange?: ReturnType<typeof useProductFilters>["setFilters"];
+}) {
+  return (
+    <div className="hidden flex-wrap items-center gap-2.5 lg:flex">
+      <AdminListSearch label="Cari nama produk" value={text} onChange={onText} className="basis-[480px] xl:basis-0" />
+      <DesktopSelect
+        label="Kategori"
+        className="order-1 max-w-[220px] xl:order-none"
+        value={categoryId ?? "semua"}
+        options={[
+          { value: "semua", label: "Semua kategori" },
+          ...categories.map((c) => ({ value: c.id, label: c.name })),
+        ]}
+        onChange={(value) => onChange?.({ kategori: value })}
+      />
+      <DesktopSelect
+        label="Kondisi"
+        className="order-1 xl:order-none"
+        value={condition}
+        options={CONDITION_OPTIONS}
+        onChange={(value) => onChange?.({ kondisi: value })}
+      />
+      <DesktopSelect
+        label="Status"
+        className="order-1 xl:order-none"
+        value={status}
+        options={STATUS_OPTIONS}
+        onChange={(value) => onChange?.({ status: value })}
+      />
+      <MLink href="/admin/produk/baru" size="sm" className="px-5 text-[15px]">
+        <PlusIcon className="size-[18px]" />
+        Tambah produk
+      </MLink>
+    </div>
+  );
+}
+
+function PhoneAddBar() {
+  return (
+    <StickyBar className="bottom-[68px] lg:hidden">
+      <MLink href="/admin/produk/baru" size="lg" block>
+        <PlusIcon className="size-[18px]" />
+        Tambah produk
+      </MLink>
+    </StickyBar>
+  );
+}
+
+function ProductListSkeleton() {
+  return (
+    <div className={pageClass}>
+      <AdminHeader
+        title="Produk"
+        right={
+          <AdminHeaderAction label="Cari">
+            <SearchIcon className="size-6" strokeWidth={1.8} />
+          </AdminHeaderAction>
+        }
+      />
+      <PhoneFilters active={0} />
+      <div className={cn("flex flex-1 flex-col", adminContentClass)}>
+        <DesktopFilters />
+        <ListSkeleton />
+      </div>
+      <PhoneAddBar />
+    </div>
+  );
+}
+
 function ListSkeleton() {
   return (
     <>
       <div className="hidden lg:block">
         <ProductTableSkeleton rows={DESKTOP_PAGE_SIZE} />
       </div>
+      <div className={tableFooterClass}>
+        <SkeletonText className="h-10 flex-1 justify-center text-[13px] leading-[1.35]" bar="w-52" />
+        <DesktopPaginationSkeleton />
+      </div>
       <div role="status" className="flex flex-col lg:hidden">
         <span className="sr-only">Memuat produk</span>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className="flex items-center gap-3 border-b border-ink-200 bg-white p-3">
-            <Skeleton className="size-[60px] rounded-[10px]" />
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-3.5 w-4/5" />
-              <Skeleton className="h-3 w-1/2" />
-              <Skeleton className="h-4 w-1/3" />
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className={cn(phoneItemClass, phoneRowClass)}>
+            <Skeleton className="size-[60px] shrink-0 rounded-[10px]" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <SkeletonText className="text-sm" bar="w-4/5" />
+              <div className="flex items-center gap-1.5">
+                <Skeleton className="h-[19px] w-10" />
+                <Skeleton className="h-[19px] w-11" />
+                <SkeletonText className="w-12 text-xs" />
+              </div>
+              <SkeletonText className="text-[15px]" bar="w-24" />
             </div>
+            <ChevronRightIcon className="size-[18px] shrink-0 text-ink-300" />
           </div>
         ))}
       </div>

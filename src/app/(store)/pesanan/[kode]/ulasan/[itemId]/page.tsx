@@ -1,13 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { OrderDetail } from "@/features/orders";
-import { ReviewForm } from "@/features/reviews";
+import { OrderDetail, OrderDetailSkeleton } from "@/features/orders";
+import { ReviewForm, ReviewFormSkeleton } from "@/features/reviews";
 
 export const metadata: Metadata = { title: "Tulis Ulasan | Cadas Jaya Teknik" };
 
 export default function Page({ params }: { params: Promise<{ kode: string; itemId: string }> }) {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <>
+          <div className="hidden lg:flex lg:flex-1 lg:flex-col">
+            <OrderDetailSkeleton />
+          </div>
+          <ReviewFormSkeleton />
+        </>
+      }
+    >
       {params.then(({ kode, itemId }) => (
         <>
           <div className="hidden lg:flex lg:flex-1 lg:flex-col">

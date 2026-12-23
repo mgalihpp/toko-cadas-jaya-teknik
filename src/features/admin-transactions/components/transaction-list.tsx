@@ -24,14 +24,14 @@ import {
   KpiCard,
   panelClass,
 } from "@/components/desktop/admin-ui";
-import { DesktopPagination } from "@/components/desktop/pagination";
+import { DesktopPagination, DesktopPaginationSkeleton } from "@/components/desktop/pagination";
 import { DesktopSelect } from "@/components/desktop/select";
 import { useIsDesktop } from "@/components/desktop/use-is-desktop";
 import { AdminHeader, AdminHeaderAction } from "@/components/layout";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { EmptyState, ErrorState } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
@@ -114,6 +114,59 @@ function StatusPill({ status }: { status: PaymentStatus }) {
     >
       {PAYMENT_STATUS_LABEL[status]}
     </span>
+  );
+}
+
+const COLUMNS = "minmax(165px,1fr) 1fr 1.4fr 1.2fr 1fr";
+const HEAD = ["Pesanan", "Metode", "Tanggal", "Nominal", "Status"];
+const phoneItemClass = "border-b border-ink-200 bg-white";
+const phoneRowClass = "flex items-center gap-2.5 p-3";
+
+const kpiValue = <SkeletonText bar="w-20" />;
+const kpiHint = <SkeletonText bar="w-28" />;
+
+function TransactionsSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Memuat transaksi</span>
+      <AdminTable label="Memuat transaksi" columns={COLUMNS} head={HEAD}>
+        {Array.from({ length: PAGE_SIZE }, (_, i) => (
+          <AdminRow key={i}>
+            <AdminCell>
+              <SkeletonText bar="w-36" />
+            </AdminCell>
+            <AdminCell className="flex items-center gap-2">
+              <Skeleton className="size-[18px] shrink-0" />
+              <SkeletonText className="flex-1" bar="w-14" />
+            </AdminCell>
+            <AdminCell>
+              <SkeletonText bar="w-28" />
+            </AdminCell>
+            <AdminCell>
+              <SkeletonText bar="w-24" />
+            </AdminCell>
+            <AdminCell>
+              <Skeleton className="h-[19px] w-16" />
+            </AdminCell>
+          </AdminRow>
+        ))}
+      </AdminTable>
+      <div className="lg:hidden">
+        {Array.from({ length: 10 }, (_, i) => (
+          <div key={i} className={cn(phoneItemClass, phoneRowClass)}>
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <SkeletonText className="text-sm" bar="w-36" />
+              <SkeletonText className="text-xs" bar="w-32" />
+            </div>
+            <div className="flex flex-col items-end gap-[3px]">
+              <SkeletonText className="text-sm" bar="w-20" />
+              <Skeleton className="h-[19px] w-14" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -257,39 +310,37 @@ export function TransactionList() {
       />
       <div className={cn("flex flex-1 flex-col", adminContentClass)}>
         <div className="hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
-          {summary ? (
+          {summary || list.isPending ? (
             <>
               <KpiCard
                 icon={BanknoteIcon}
                 tone="green"
                 label="Total diterima"
-                value={compactRupiah(summary.received)}
+                value={summary ? compactRupiah(summary.received) : kpiValue}
                 hint={periodName(range)}
               />
               <KpiCard
                 icon={ReceiptTextIcon}
                 tone="blue"
                 label="Transaksi"
-                value={total}
-                hint={`Rata-rata ${compactRupiah(summary.average)}`}
+                value={summary ? total : kpiValue}
+                hint={summary ? `Rata-rata ${compactRupiah(summary.average)}` : kpiHint}
               />
               <KpiCard
                 icon={LandmarkIcon}
                 tone="blue"
                 label="Via transfer"
-                value={summary.transfer}
-                hint={`${transferShare}% transaksi`}
+                value={summary ? summary.transfer : kpiValue}
+                hint={summary ? `${transferShare}% transaksi` : kpiHint}
               />
               <KpiCard
                 icon={BanknoteIcon}
                 tone="yellow"
                 label="Via tunai"
-                value={summary.cash}
-                hint={`${cashShare}% transaksi`}
+                value={summary ? summary.cash : kpiValue}
+                hint={summary ? `${cashShare}% transaksi` : kpiHint}
               />
             </>
-          ) : list.isPending ? (
-            [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] flex-1 rounded-xl" />)
           ) : null}
         </div>
         <div className="hidden items-center gap-2.5 lg:flex">
@@ -313,11 +364,15 @@ export function TransactionList() {
         <div className="grid grid-cols-2 gap-2.5 bg-white p-3 lg:hidden">
           <div className="flex flex-col gap-0.5 rounded-[10px] bg-success-soft px-3 py-2.5">
             <p className="text-xs text-ink-500">Total diterima</p>
-            <p className="text-xl font-bold text-success">{compactRupiah(summary?.received ?? 0)}</p>
+            <p className="text-xl font-bold text-success">
+              {list.isPending ? <SkeletonText bar="w-24" /> : compactRupiah(summary?.received ?? 0)}
+            </p>
           </div>
           <div className="flex flex-col gap-0.5 rounded-[10px] bg-brand-100 px-3 py-2.5">
             <p className="text-xs text-ink-500">Transaksi</p>
-            <p className="text-xl font-bold text-brand-700">{total}</p>
+            <p className="text-xl font-bold text-brand-700">
+              {list.isPending ? <SkeletonText bar="w-10" /> : total}
+            </p>
           </div>
         </div>
         <div className="cjt-no-scrollbar flex gap-2 overflow-x-auto border-b border-ink-200 bg-white px-3 pb-2.5 lg:hidden">
@@ -338,18 +393,10 @@ export function TransactionList() {
         </div>
 
         {list.isPending ? (
-          <div role="status" aria-label="Memuat transaksi" className="flex flex-col lg:overflow-hidden lg:rounded-[12px] lg:border lg:border-ink-200">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-2.5 border-b border-ink-200 bg-white p-3">
-                <Skeleton className="size-10 rounded-full" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-3.5 w-24" />
-                  <Skeleton className="h-3 w-36" />
-                </div>
-                <Skeleton className="h-4 w-20" />
-              </div>
-            ))}
-          </div>
+          <>
+            <TransactionsSkeleton />
+            <DesktopPaginationSkeleton />
+          </>
         ) : list.isError ? (
           <div className={panelClass}>
             <ErrorState description={list.error.message} onRetry={() => list.refetch()} />
@@ -370,8 +417,8 @@ export function TransactionList() {
           <>
             <AdminTable
               label="Daftar transaksi"
-              columns="minmax(165px,1fr) 1fr 1.4fr 1.2fr 1fr"
-              head={["Pesanan", "Metode", "Tanggal", "Nominal", "Status"]}
+              columns={COLUMNS}
+              head={HEAD}
             >
               {list.data.items.map((t) => (
                 <AdminRow key={t.id} className={cn("relative hover:bg-ink-50", list.isPlaceholderData && "opacity-60")}>
@@ -403,8 +450,8 @@ export function TransactionList() {
             <DesktopPagination page={page} pageCount={list.data.pageCount} onPageChange={setPage} />
             <ul className="lg:hidden">
               {list.data.items.map((t) => (
-                <li key={t.id} className="border-b border-ink-200 bg-white">
-                  <Link href={`/admin/pesanan/${t.orderCode}`} className="flex items-center gap-2.5 p-3">
+                <li key={t.id} className={phoneItemClass}>
+                  <Link href={`/admin/pesanan/${t.orderCode}`} className={phoneRowClass}>
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100">
                       {t.method === "transfer" ? (
                         <LandmarkIcon className="size-5 text-brand-600" strokeWidth={1.8} />

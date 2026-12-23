@@ -25,7 +25,7 @@ import { AdminHeader, AdminHeaderAction } from "@/components/layout";
 import { MButton } from "@/components/mobile/m-button";
 import { BottomSheet, SheetClose, SheetRoot } from "@/components/mobile/sheet";
 import { EmptyState, ErrorState, Stars } from "@/components/shared";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { ActiveSearch, useClampPage, usePagedParams } from "@/features/admin-orders";
 import { Initial, OwnerReply, REVIEW_TEXT_MAX, ReviewPhotoStrip, replyInput } from "@/features/reviews";
 import { formatDateTime, formatRating } from "@/lib/format";
@@ -173,14 +173,14 @@ function ReviewRow(props: ReviewItemProps) {
   const { review } = props;
   const hidden = review.status === "tersembunyi";
   return (
-    <AdminRow className={cn("items-start py-[18px]", hidden && "bg-[#F7F9FB]")}>
+    <AdminRow className={cn(rowClass, hidden && "bg-[#F7F9FB]")}>
       <AdminCell className="flex gap-3">
         <Initial
           name={review.authorName}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[15px] font-bold text-brand-700"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div className={rowMetaClass}>
             <p className="font-bold break-words">{review.authorName}</p>
             <Stars value={review.rating} label={`Rating ${review.rating} dari 5`} />
             <p className="text-xs leading-[1.35] text-ink-500">{formatDateTime(review.createdAt)}</p>
@@ -201,6 +201,71 @@ function ReviewRow(props: ReviewItemProps) {
         <ReviewActions {...props} className="flex flex-wrap justify-end gap-2" />
       </AdminCell>
     </AdminRow>
+  );
+}
+
+const rowClass = "items-start py-[18px]";
+const rowMetaClass = "flex flex-wrap items-center gap-x-2.5 gap-y-1";
+const cardClass = "flex flex-col gap-2 border-b border-ink-200 bg-white p-3";
+const averageClass = "flex items-center gap-2.5 border-b border-info-border bg-info-soft px-3 py-2.5 lg:hidden";
+const averageTextClass = "flex-1 text-[13px] font-medium text-brand-700";
+const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
+
+function ReviewRowsSkeleton() {
+  return (
+    <div role="status" className="flex flex-col">
+      <span className="sr-only">Memuat ulasan</span>
+      <ReviewsTable>
+        {SKELETON_ROWS.map((i) => (
+          <AdminRow key={i} className={rowClass}>
+            <AdminCell className="flex gap-3">
+              <Skeleton className="size-9 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className={rowMetaClass}>
+                  <SkeletonText className="w-28" />
+                  <Skeleton className="h-3.5 w-[76px]" />
+                  <SkeletonText className="w-32 text-xs leading-[1.35]" />
+                </div>
+                <SkeletonText className="leading-normal" bar="w-4/5" />
+              </div>
+            </AdminCell>
+            <AdminCell>
+              <SkeletonText bar="w-4/5" />
+            </AdminCell>
+            <AdminCell>
+              <Skeleton className="h-[19px] w-14" />
+            </AdminCell>
+            <AdminCell className="flex flex-wrap justify-end gap-2">
+              <Skeleton className="h-10 w-[91px] rounded-[10px]" />
+              <Skeleton className="h-10 w-[140px] rounded-[10px]" />
+            </AdminCell>
+          </AdminRow>
+        ))}
+      </ReviewsTable>
+      <div className="lg:hidden">
+        {SKELETON_ROWS.map((i) => (
+          <div key={i} className={cardClass}>
+            <div className="flex items-center gap-2">
+              <SkeletonText className="flex-1 text-xs" bar="w-40" />
+              <Skeleton className="h-[19px] w-14" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-7 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <SkeletonText className="text-[13px]" bar="w-28" />
+                <SkeletonText className="text-[11px]" bar="w-32" />
+              </div>
+              <Skeleton className="h-[13px] w-[70px]" />
+            </div>
+            <SkeletonText className="text-sm leading-normal" lines={2} />
+            <div className="flex gap-2">
+              <Skeleton className="h-11 w-24 rounded-[10px]" />
+              <Skeleton className="h-11 w-36 rounded-[10px]" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -228,7 +293,7 @@ function StatCard({
   label: string;
   value: React.ReactNode;
   valueClass?: string;
-  note: string;
+  note: React.ReactNode;
 }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3.5 rounded-[12px] border border-ink-200 bg-white px-[18px] py-4">
@@ -265,7 +330,7 @@ function ReviewStats({ enabled }: { enabled: boolean }) {
         iconClass="text-brand-600"
         label="Ulasan tampil"
         value={show(data?.tampil)}
-        note={data ? `dari ${data.semua} ulasan` : ""}
+        note={data ? `dari ${data.semua} ulasan` : isError ? "" : <SkeletonText className="w-20" />}
       />
       <StatCard
         icon={ReplyIcon}
@@ -290,7 +355,7 @@ function ReviewCard(props: ReviewItemProps) {
   const { review } = props;
   const hidden = review.status === "tersembunyi";
   return (
-    <li className="flex flex-col gap-2 border-b border-ink-200 bg-white p-3">
+    <li className={cardClass}>
       <div className="flex items-center gap-2">
         <p className="flex-1 truncate text-xs font-medium text-ink-500">{review.productName}</p>
         <StatusBadge status={review.status} />
@@ -517,12 +582,9 @@ export function ReviewModeration() {
               >
                 <span>
                   {t.label}
-                  {data ? (
-                    <>
-                      <span className="lg:hidden"> {data.counts[t.value]}</span>
-                      <span className="hidden lg:inline"> ({data.counts[t.value]})</span>
-                    </>
-                  ) : null}
+                  {/* Selagi dimuat tempat angkanya tetap ada, jadi tab di sebelahnya tidak bergeser. */}
+                  <span className={cn("lg:hidden", !data && "invisible")}> {data?.counts[t.value] ?? 0}</span>
+                  <span className={cn("hidden lg:inline", !data && "invisible")}> ({data?.counts[t.value] ?? 0})</span>
                 </span>
               </button>
             );
@@ -605,7 +667,7 @@ export function ReviewModeration() {
         </div>
 
         {data ? (
-          <div className="flex items-center gap-2.5 border-b border-info-border bg-info-soft px-3 py-2.5 lg:hidden">
+          <div className={averageClass}>
             {data.ratingAvg !== null ? (
               <>
                 <Stars
@@ -613,50 +675,24 @@ export function ReviewModeration() {
                   label={`Rata-rata toko ${formatRating(data.ratingAvg)} dari 5`}
                   className="size-3.5"
                 />
-                <p className="flex-1 text-[13px] font-medium text-brand-700">
+                <p className={averageTextClass}>
                   Rata-rata {formatRating(data.ratingAvg)} dari {data.reviewCount} ulasan tampil
                 </p>
               </>
             ) : (
-              <p className="flex-1 text-[13px] font-medium text-brand-700">Belum ada ulasan tampil</p>
+              <p className={averageTextClass}>Belum ada ulasan tampil</p>
             )}
+          </div>
+        ) : list.isPending ? (
+          <div className={averageClass}>
+            <Skeleton className="h-3.5 w-[76px]" />
+            <SkeletonText className={averageTextClass} bar="w-48" />
           </div>
         ) : null}
 
         <div className="flex flex-1 flex-col lg:flex-none">
           {loading ? (
-            <div role="status" className="flex flex-col">
-              <span className="sr-only">Memuat ulasan</span>
-              <ReviewsTable>
-                {[0, 1, 2, 3].map((i) => (
-                  <AdminRow key={i} className="items-start py-[18px]">
-                    <AdminCell className="flex gap-3">
-                      <Skeleton className="size-9 shrink-0 rounded-full" />
-                      <div className="flex flex-1 flex-col gap-2">
-                        <Skeleton className="h-4 w-2/3" />
-                        <Skeleton className="h-10 w-full" />
-                      </div>
-                    </AdminCell>
-                    <AdminCell>
-                      <Skeleton className="h-4 w-4/5" />
-                    </AdminCell>
-                    <AdminCell>
-                      <Skeleton className="h-5 w-16" />
-                    </AdminCell>
-                    <AdminCell>
-                      <Skeleton className="ml-auto h-10 w-full max-w-[260px] rounded-[10px]" />
-                    </AdminCell>
-                  </AdminRow>
-                ))}
-              </ReviewsTable>
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="flex flex-col gap-2 border-b border-ink-200 bg-white p-3 lg:hidden">
-                  <Skeleton className="h-3 w-40" />
-                  <Skeleton className="h-7 w-48" />
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              ))}
-            </div>
+            <ReviewRowsSkeleton />
           ) : list.isError ? (
             <ErrorState description={list.error.message} onRetry={() => list.refetch()} className={cn(panelClass, "lg:py-14")} />
           ) : list.data.items.length === 0 ? (

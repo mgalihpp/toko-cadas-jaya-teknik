@@ -1,4 +1,4 @@
-import { ProductDetailLoading } from "@/features/catalog/components/product-detail-states";
+import { ProductDetailLoading } from "@/features/catalog/components/product-detail-skeleton";
 
 export default function Loading() {
   return <ProductDetailLoading />;
