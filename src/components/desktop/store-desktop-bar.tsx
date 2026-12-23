@@ -36,7 +36,7 @@ function SearchForm({ current = "" }: { current?: string }) {
   return (
     <form
       role="search"
-      className="flex h-12 max-w-[554px] min-w-0 flex-1 items-center gap-2.5 rounded-[10px] bg-white pr-1.5 pl-3.5"
+      className="flex h-12 min-w-0 items-center gap-2.5 rounded-[10px] bg-white pr-1.5 pl-3.5"
       onSubmit={(e) => {
         e.preventDefault();
         const q = new FormData(e.currentTarget).get("q");
@@ -161,13 +161,13 @@ export function StoreDesktopBarSkeleton() {
 function BarFrame({ search }: { search: React.ReactNode }) {
   return (
     <div className="flex h-20 items-center bg-gradient-to-b from-brand-700 to-brand-600">
-      <div className="mx-auto flex w-full max-w-[1200px] items-center gap-3.5 px-6 xl:px-0">
-        <Link href="/" aria-label="Cadas Jaya Teknik, ke beranda" className="flex w-[230px] shrink-0 items-center gap-3">
+      <div className="mx-auto grid w-full max-w-[1200px] grid-cols-[1fr_minmax(0,554px)_1fr] items-center gap-3.5 px-6 xl:px-0">
+        <Link href="/" aria-label="Cadas Jaya Teknik, ke beranda" className="w-fit">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="" className="size-[76px]" />
         </Link>
         {search}
-        <div className="ml-auto flex shrink-0 items-center gap-3.5">
+        <div className="flex items-center justify-end gap-3.5">
           <CartButton tone="light" />
           <UserMenu />
         </div>
