@@ -25,11 +25,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { signOut, useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { href: "/produk", label: "Katalog" },
-  { href: "/pesanan", label: "Pesanan" },
-] as const;
-
 function DesktopSearch() {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -41,7 +36,7 @@ function SearchForm({ current = "" }: { current?: string }) {
   return (
     <form
       role="search"
-      className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] bg-white pr-1.5 pl-3.5"
+      className="flex h-12 max-w-[554px] min-w-0 flex-1 items-center gap-2.5 rounded-[10px] bg-white pr-1.5 pl-3.5"
       onSubmit={(e) => {
         e.preventDefault();
         const q = new FormData(e.currentTarget).get("q");
@@ -74,13 +69,14 @@ function UserMenu() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  if (isPending) return <Skeleton className="h-10 rounded-full opacity-30" />;
+  // Selebar tombol Masuk supaya keranjang tidak bergeser saat status masuk terbaca.
+  if (isPending) return <Skeleton className="h-10 w-[100px] shrink-0 rounded-full opacity-30" />;
 
   if (!session) {
     return (
       <Link
         href="/masuk"
-        className="flex h-10 items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-brand-700 hover:bg-brand-50"
+        className="flex h-10 w-fit shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-brand-700 hover:bg-brand-50"
       >
         <UserIcon className="size-[18px]" strokeWidth={2} />
         Masuk
@@ -92,7 +88,7 @@ function UserMenu() {
   const item = "gap-2.5 py-2 text-sm";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex max-w-full items-center gap-2 rounded-full py-1 pr-1 pl-1 text-white outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60">
+      <DropdownMenuTrigger className="flex max-w-[168px] shrink-0 items-center gap-2 rounded-full py-1 pr-1 pl-1 text-white outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white">
           <UserIcon className="size-5 text-brand-600" strokeWidth={2} />
         </span>
@@ -154,15 +150,15 @@ function UserMenu() {
 }
 
 export function StoreDesktopBar() {
-  return <BarFrame pathname={usePathname() ?? "/"} search={<DesktopSearch />} />;
+  return <BarFrame search={<DesktopSearch />} />;
 }
 
-/** Isi bar yang sama sebelum alamat halaman terbaca, jadi belum ada menu yang ditandai aktif. */
+/** Isi bar yang sama sebelum alamat halaman terbaca, jadi kolom cari masih kosong. */
 export function StoreDesktopBarSkeleton() {
-  return <BarFrame pathname="" search={<SearchForm />} />;
+  return <BarFrame search={<SearchForm />} />;
 }
 
-function BarFrame({ pathname, search }: { pathname: string; search: React.ReactNode }) {
+function BarFrame({ search }: { search: React.ReactNode }) {
   return (
     <div className="flex h-20 items-center bg-gradient-to-b from-brand-700 to-brand-600">
       <div className="mx-auto flex w-full max-w-[1200px] items-center gap-3.5 px-6 xl:px-0">
@@ -171,27 +167,8 @@ function BarFrame({ pathname, search }: { pathname: string; search: React.ReactN
           <img src="/logo.svg" alt="" className="size-[76px]" />
         </Link>
         {search}
-        <nav aria-label="Navigasi utama" className="mx-2 flex shrink-0 items-center gap-[22px]">
-          {NAV.map(({ href, label }) => {
-            const active = pathname.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "text-[15px] text-white hover:underline hover:underline-offset-4",
-                  active ? "font-bold" : "font-medium",
-                )}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-        <CartButton tone="light" />
-        {/* Lebarnya tetap supaya kolom cari dan menu tidak bergeser saat status masuk terbaca. */}
-        <div className="w-[168px] shrink-0">
+        <div className="ml-auto flex shrink-0 items-center gap-3.5">
+          <CartButton tone="light" />
           <UserMenu />
         </div>
       </div>
