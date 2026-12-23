@@ -19,6 +19,7 @@ export default async function CatalogPage(props: PageProps<"/produk">) {
   const queryClient = getQueryClient();
   void queryClient.prefetchQuery(trpc.catalog.products.queryOptions(toProductListInput(filters)));
   void queryClient.prefetchQuery(trpc.catalog.categories.queryOptions());
+  void queryClient.prefetchQuery(trpc.catalog.priceRange.queryOptions());
 
   return (
     <HydrateClient>
