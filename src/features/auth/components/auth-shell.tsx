@@ -79,7 +79,7 @@ export function AuthBanner({
 export function AuthFootnote() {
   return (
     <p className="text-center text-xs text-ink-500">
-      Dengan lanjut, kamu setuju pada syarat dan{" "}
+      Dengan melanjutkan, kamu menyetujui{" "}
       <Link href="/privasi" className="font-medium text-brand-600">
         kebijakan privasi
       </Link>{" "}

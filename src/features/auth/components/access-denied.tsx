@@ -10,13 +10,13 @@ export function AccessDenied() {
         <span className="flex size-[110px] items-center justify-center rounded-full bg-warning-soft">
           <LockIcon className="size-12 text-warning" strokeWidth={1.6} />
         </span>
-        <h2 className="text-xl font-bold text-ink-900">Akses khusus Owner</h2>
+        <h2 className="text-xl font-bold text-ink-900">Khusus pengelola toko</h2>
         <p className="text-sm text-ink-500">
-          Halaman ini hanya bisa dibuka akun Admin atau Owner. Masuk dengan akun yang sesuai.
+          Masuk dengan akun admin atau pemilik toko untuk membuka halaman ini.
         </p>
         <MLink href="/admin/masuk" className="px-7">
           <LockIcon className="size-[18px]" />
-          Masuk sebagai Owner
+          Masuk ke panel admin
         </MLink>
         <MLink href="/" variant="secondary" className="h-[46px] px-6">
           <HomeIcon className="size-[18px]" />

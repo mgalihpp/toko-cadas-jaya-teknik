@@ -143,7 +143,7 @@ export function ProductBuyBar({ product }: { product: ProductDetail }) {
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <p className="text-sm font-bold text-ink-900">Pilihan pengambilan</p>
+              <p className="text-sm font-bold text-ink-900">Cara menerima barang</p>
               <div className="flex gap-2">
                 {(
                   [

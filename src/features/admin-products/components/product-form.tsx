@@ -339,7 +339,7 @@ function ProductForm({
       </Section>
 
       <Section title="Detail">
-        <Field id="specs" label="Spesifikasi" error={errors.specs} hint="Satu baris satu spesifikasi, contoh: Daya: 550 W">
+        <Field id="specs" label="Spesifikasi" error={errors.specs} hint="Tulis satu spesifikasi per baris, misalnya Daya: 550 W">
           <textarea
             id="specs"
             rows={3}
@@ -379,7 +379,7 @@ function ProductForm({
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-sm font-bold text-ink-900">Tampilkan di katalog</span>
-            <span className="text-xs text-ink-500">Produk disembunyikan dari pelanggan, datanya tetap ada.</span>
+            <span className="text-xs text-ink-500">Jika dimatikan, produk tidak terlihat oleh pelanggan. Datanya tetap tersimpan.</span>
           </span>
           <span className={cn("relative h-[26px] w-11 rounded-full transition-colors", values.isActive ? "bg-brand-600" : "bg-ink-300")}>
             <span

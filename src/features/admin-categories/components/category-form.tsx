@@ -138,7 +138,7 @@ function CategoryForm({ target }: { target: Target }) {
               {error}
             </p>
           ) : (
-            <p className="text-xs font-medium text-ink-500">Tampil di menu dan filter katalog</p>
+            <p className="text-xs font-medium text-ink-500">Muncul di menu dan filter katalog</p>
           )}
         </div>
         <div className="flex flex-col gap-1.5">
@@ -168,7 +168,7 @@ function CategoryForm({ target }: { target: Target }) {
               ),
             )}
           </div>
-          <p className="text-xs font-medium text-ink-500">Ketuk lagi untuk memakai ikon otomatis dari nama</p>
+          <p className="text-xs font-medium text-ink-500">Ketuk lagi untuk memilih ikon berdasarkan nama kategori</p>
         </div>
       </section>
       <StickyBar>

@@ -4,7 +4,7 @@ const email = z
   .string()
   .trim()
   .min(1, "Email wajib diisi")
-  .pipe(z.email("Format email belum lengkap"));
+  .pipe(z.email("Masukkan alamat email yang valid"));
 
 export const loginSchema = z.object({
   email,

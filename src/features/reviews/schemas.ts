@@ -10,7 +10,7 @@ export const RATING_LABEL: Record<number, string> = {
   5: "Sangat bagus",
 };
 
-const RATING_ERROR = "Pilih rating 1 sampai 5 sebelum mengirim.";
+const RATING_ERROR = "Pilih jumlah bintang 1 sampai 5 sebelum mengirim.";
 
 export function commentTooLongMessage(length: number) {
   return `Komentar maksimal ${REVIEW_TEXT_MAX} karakter. Kurangi ${length - REVIEW_TEXT_MAX} karakter lagi.`;

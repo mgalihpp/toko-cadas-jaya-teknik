@@ -133,7 +133,7 @@ export function ProductReviews({
           <MessageSquareIcon className="size-8 text-ink-400" strokeWidth={1.6} />
           <p className="text-[15px] font-bold text-ink-900">Belum ada ulasan</p>
           <p className="max-w-[280px] text-[13px] text-ink-500">
-            Ulasan muncul setelah pembeli menyelesaikan pesanan produk ini.
+            Ulasan akan muncul setelah pembeli menyelesaikan pesanannya.
           </p>
         </div>
       ) : (

@@ -63,7 +63,7 @@ export function AdminLoginForm() {
           <ShieldCheckIcon className="size-7 text-brand-600" strokeWidth={1.8} />
         </span>
         <h1 className="text-[26px] leading-[1.35] font-bold text-white">Panel Admin</h1>
-        <p className="text-sm text-[#CFE4F6]">Cadas Jaya Teknik. Khusus Owner dan pengelola toko.</p>
+        <p className="text-sm text-[#CFE4F6]">Masuk dengan akun pengelola toko.</p>
       </div>
       <form
         onSubmit={handleSubmit}
@@ -105,7 +105,7 @@ export function AdminLoginForm() {
         <MButton type="submit" size="lg" block loading={pending}>
           {pending ? "Memproses…" : "Masuk ke panel"}
         </MButton>
-        <p className="text-center text-xs text-ink-500">Halaman admin tidak bisa dibuka tanpa login.</p>
+        <p className="text-center text-xs text-ink-500">Masuk untuk membuka panel admin.</p>
       </form>
     </div>
   );

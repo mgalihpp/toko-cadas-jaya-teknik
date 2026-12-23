@@ -216,15 +216,15 @@ export function CheckoutForm({
                 <p className="text-sm font-bold text-error">Stok tidak cukup</p>
                 <p className="text-[13px] text-ink-900">
                   {conflict
-                    ? `${conflict}. Perbarui keranjangmu dulu sebelum membuat pesanan.`
-                    : "Satu produk habis. Perbarui keranjangmu dulu sebelum membuat pesanan."}
+                    ? `${conflict}. Perbarui keranjang dulu untuk lanjut.`
+                    : "Ada produk yang habis. Perbarui keranjang dulu untuk lanjut."}
                 </p>
               </div>
             </div>
           </div>
         ) : null}
 
-        <Section title="Pengambilan">
+        <Section title="Cara menerima barang">
           <div className="flex rounded-[10px] bg-ink-50 p-[3px]" role="tablist" aria-label="Cara pengambilan">
             {(
               [
@@ -384,7 +384,7 @@ export function CheckoutForm({
           <div className="flex gap-2.5 rounded-[10px] border border-info-border bg-info-soft p-3">
             <ClockIcon className="size-5 shrink-0 text-brand-700" strokeWidth={2} />
             <p className="text-[13px] text-ink-900">
-              Stokmu kami kunci setelah kamu ketuk Buat pesanan.
+              Barang akan kami sisihkan setelah kamu membuat pesanan.
               {values.paymentMethod === "transfer"
                 ? ` Transfer dalam ${settings.data?.paymentWindowHours ?? 24} jam, kalau tidak pesanan dibatalkan otomatis.`
                 : ""}

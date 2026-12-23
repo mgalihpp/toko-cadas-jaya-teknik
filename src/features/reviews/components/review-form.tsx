@@ -137,7 +137,7 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
             <CircleAlertIcon className="size-[22px] shrink-0 text-error" strokeWidth={2} />
             <div className="flex flex-col gap-0.5">
               <p className="text-sm font-bold text-error">Ulasan belum bisa dikirim</p>
-              <p className="text-[13px] text-ink-900">Periksa rating dan komentar di bawah.</p>
+              <p className="text-[13px] text-ink-900">Periksa pilihan bintang dan komentarmu.</p>
             </div>
           </div>
         ) : null}
@@ -153,7 +153,7 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-bold text-ink-900">Beri rating</p>
+          <p className="text-sm font-bold text-ink-900">Beri nilai produk</p>
           <div role="radiogroup" aria-label="Rating produk" className="flex items-center justify-center gap-0.5">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
@@ -174,7 +174,7 @@ export function ReviewForm({ code, itemId }: { code: string; itemId: string }) {
             ))}
           </div>
           <p className={cn("text-center text-sm", rating ? "font-bold text-ink-900" : "font-medium text-ink-500")}>
-            {rating ? `${rating} dari 5 · ${RATING_LABEL[rating]}` : "Pilih rating"}
+            {rating ? `${rating} dari 5 · ${RATING_LABEL[rating]}` : "Pilih jumlah bintang"}
           </p>
           {ratingError ? (
             <p data-form-error className="text-[13px] font-medium text-error">

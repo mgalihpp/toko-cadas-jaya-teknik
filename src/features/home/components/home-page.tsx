@@ -132,7 +132,7 @@ export async function HomePage() {
 
       {latest.length === 0 && used.items.length === 0 ? (
         <p className="m-3 rounded-xl border border-dashed border-ink-300 bg-white px-6 py-12 text-center text-sm text-ink-500">
-          Produk sedang kami siapkan. Cek lagi sebentar lagi, atau hubungi toko.
+          Produk belum tersedia di katalog. Cek lagi nanti atau hubungi toko.
         </p>
       ) : null}
     </div>

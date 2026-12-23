@@ -12,7 +12,7 @@ import { CheckoutForm } from "./checkout-form";
 export function CheckoutPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar title="Checkout" backHref="/keranjang" cart={false} />
+      <TopBar title="Buat pesanan" backHref="/keranjang" cart={false} />
       <CheckoutContent />
     </div>
   );
@@ -36,8 +36,8 @@ function CheckoutContent() {
     return (
       <StatusPanel
         icon={LogInIcon}
-        title="Masuk untuk checkout"
-        description="Pesanan disimpan di akunmu agar statusnya bisa dipantau. Masuk atau daftar dulu."
+        title="Masuk untuk memesan"
+        description="Masuk atau daftar dulu supaya kamu bisa melihat status pesananmu."
       >
         <MLink href="/masuk?next=/checkout" className="h-[46px] px-6">
           Masuk
@@ -50,8 +50,8 @@ function CheckoutContent() {
       <StatusPanel
         icon={ShieldAlertIcon}
         tone="error"
-        title="Checkout khusus pelanggan"
-        description="Akun admin tidak dapat membuat pesanan. Masuk dengan akun pelanggan."
+        title="Khusus akun pelanggan"
+        description="Untuk memesan, masuk dengan akun pelanggan."
       />
     );
   }
@@ -61,7 +61,7 @@ function CheckoutContent() {
         icon={WifiOffIcon}
         tone="error"
         title="Koneksi terputus"
-        description="Data keranjang belum bisa dimuat. Periksa internet lalu coba lagi."
+        description="Keranjang belum bisa dimuat. Periksa koneksi internet, lalu coba lagi."
       >
         <MButton className="px-7" loading={cart.isFetching} onClick={() => cart.refetch()}>
           Coba lagi
@@ -74,7 +74,7 @@ function CheckoutContent() {
       <StatusPanel
         icon={ShoppingCartIcon}
         title="Keranjangmu masih kosong"
-        description="Tambahkan barang ke keranjang dulu sebelum checkout."
+        description="Pilih barang di katalog untuk mulai memesan."
       >
         <MLink href="/produk" className="h-[46px] px-6">
           Lihat katalog
@@ -97,7 +97,7 @@ function CheckoutContent() {
 function CheckoutSkeleton() {
   return (
     <div role="status" className="flex flex-col gap-1.5">
-      <span className="sr-only">Memuat checkout</span>
+      <span className="sr-only">Memuat halaman pesanan</span>
       {[96, 150, 130, 100].map((h, i) => (
         <Skeleton key={i} className="w-full rounded-none" style={{ height: h }} />
       ))}
