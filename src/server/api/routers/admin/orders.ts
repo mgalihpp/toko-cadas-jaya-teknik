@@ -114,11 +114,7 @@ export const adminOrdersRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
         const order = await getOrderForUpdate(tx, input.code);
-        await cancelOrderInTx(tx, order, ctx.user.id, input.note ?? "Dibatalkan admin");
-        await tx
-          .update(payments)
-          .set({ status: "ditolak", ownerNote: input.note ?? "Pesanan dibatalkan" })
-          .where(and(eq(payments.orderId, order.id), eq(payments.status, "menunggu")));
+        await cancelOrderInTx(tx, order, ctx.user.id, input.note ?? "Dibatalkan admin", input.note);
       });
     }),
 

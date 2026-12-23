@@ -25,6 +25,9 @@ export function canUploadProof(order: {
   return order.paymentMethod === "transfer" && order.status === "menunggu_pembayaran";
 }
 
+/** Catatan otomatis dari pembatalan oleh pelanggan atau toko, tidak perlu ditampilkan ulang. */
+export const GENERIC_CANCEL_NOTES = ["Dibatalkan customer", "Dibatalkan admin"];
+
 export function canCancel(order: { status: OrderStatus }) {
   return order.status === "menunggu_pembayaran" || order.status === "menunggu_konfirmasi";
 }

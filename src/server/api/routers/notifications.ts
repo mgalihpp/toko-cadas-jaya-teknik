@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull } from "drizzle-orm";
 import type { Db } from "@/server/db";
 import {
   notificationReads,
@@ -73,6 +73,7 @@ async function buildFeed(db: Db, userId: string): Promise<NotificationItem[]> {
         and(
           eq(orders.userId, userId),
           eq(payments.status, "ditolak"),
+          isNotNull(payments.confirmedAt),
           gte(payments.createdAt, since)
         )
       )

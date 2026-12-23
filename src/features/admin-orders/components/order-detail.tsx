@@ -48,7 +48,13 @@ function buildSteps(order: Order): Step[] {
       const reason = l.note?.replace(/^Bukti ditolak: /, "");
       return { key: l.id, label: "Bukti ditolak", note: reason ? `${when} · ${reason}` : when, state: "failed" };
     }
-    return { key: l.id, label: label[l.toStatus], note: when, state: l.toStatus === "dibatalkan" ? "failed" : "done" };
+    const cancelNote = l.toStatus === "dibatalkan" ? l.note?.trim() : undefined;
+    return {
+      key: l.id,
+      label: label[l.toStatus],
+      note: cancelNote ? `${when} · ${cancelNote}` : when,
+      state: l.toStatus === "dibatalkan" ? "failed" : "done",
+    };
   });
   const terminal = order.status === "selesai" || order.status === "dibatalkan";
   if (steps.length > 0 && !terminal) {
@@ -153,6 +159,7 @@ export function AdminOrderDetail({ code }: { code: string }) {
   const [note, setNote] = useState("");
   const [zoom, setZoom] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelNote, setCancelNote] = useState("");
 
   if (isPending) {
     return (
@@ -202,6 +209,10 @@ export function AdminOrderDetail({ code }: { code: string }) {
     actions.advance.isPending ||
     actions.cancel.isPending;
   const awaiting = order.status === "menunggu_konfirmasi";
+  const closeCancel = () => {
+    setCancelOpen(false);
+    setCancelNote("");
+  };
   const canCancel = order.status === "menunggu_pembayaran" || order.status === "menunggu_konfirmasi";
   const cashUnpaid = order.paymentMethod === "tunai" && order.status === "menunggu_pembayaran";
   const soldOut = order.items.filter((i) => i.product.stockPhysical - i.quantity <= 0).map((i) => i.productName);
@@ -345,25 +356,30 @@ export function AdminOrderDetail({ code }: { code: string }) {
 
           <StickyBar className="lg:gap-3">
             {awaiting ? (
-              <>
-                <MButton variant="dangerOutline" size="lg" className="flex-1 lg:h-[52px]" disabled={busy} onClick={() => setRejectOpen(true)}>
-                  <XIcon className="size-[18px]" />
-                  <span>
-                    Tolak<span className="hidden lg:inline"> bukti</span>
-                  </span>
+              <div className="flex w-full flex-col gap-2 lg:gap-2.5">
+                <div className="flex gap-2.5 lg:gap-3">
+                  <MButton variant="dangerOutline" size="lg" className="flex-1 lg:h-[52px]" disabled={busy} onClick={() => setRejectOpen(true)}>
+                    <XIcon className="size-[18px]" />
+                    <span>
+                      Tolak<span className="hidden lg:inline"> bukti</span>
+                    </span>
+                  </MButton>
+                  <MButton
+                    variant="success"
+                    size="lg"
+                    className="flex-1 lg:h-[52px] lg:flex-[1.4]"
+                    loading={actions.confirmTransfer.isPending}
+                    disabled={busy}
+                    onClick={() => actions.confirmTransfer.mutate({ code: order.code })}
+                  >
+                    <CheckIcon className="size-[18px]" />
+                    Terima pembayaran
+                  </MButton>
+                </div>
+                <MButton variant="outline" size="sm" className="w-full text-brand-700 lg:h-10" disabled={busy} onClick={() => setCancelOpen(true)}>
+                  Batalkan pesanan
                 </MButton>
-                <MButton
-                  variant="success"
-                  size="lg"
-                  className="flex-1 lg:h-[52px] lg:flex-[1.4]"
-                  loading={actions.confirmTransfer.isPending}
-                  disabled={busy}
-                  onClick={() => actions.confirmTransfer.mutate({ code: order.code })}
-                >
-                  <CheckIcon className="size-[18px]" />
-                  Terima pembayaran
-                </MButton>
-              </>
+              </div>
             ) : order.status === "menunggu_pembayaran" ? (
               <>
                 {canCancel ? (
@@ -479,13 +495,28 @@ export function AdminOrderDetail({ code }: { code: string }) {
         </BottomSheet>
       </SheetRoot>
 
-      <SheetRoot open={cancelOpen} onOpenChange={setCancelOpen}>
+      <SheetRoot
+        open={cancelOpen}
+        onOpenChange={(open) => (open ? setCancelOpen(true) : closeCancel())}
+      >
         <BottomSheet title="Batalkan pesanan" className="lg:rounded-[16px]">
           <div className="flex flex-col gap-3 px-4 pt-2 pb-5">
             <p className="text-[17px] font-bold text-ink-900">Batalkan pesanan?</p>
             <p className="text-sm text-ink-500">Pesanan {order.code} dibatalkan. Barang kembali tersedia.</p>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="cancel-note" className="text-[13px] font-medium text-ink-900">
+                Catatan pembatalan (opsional)
+              </label>
+              <textarea
+                id="cancel-note"
+                value={cancelNote}
+                onChange={(e) => setCancelNote(e.target.value)}
+                maxLength={300}
+                className="h-24 resize-none rounded-[10px] border-2 border-brand-600 bg-white px-3 py-2.5 text-[15px] text-ink-900 outline-none lg:h-[100px]"
+              />
+            </div>
             <div className="flex gap-2.5">
-              <MButton variant="outline" className="flex-1" onClick={() => setCancelOpen(false)}>
+              <MButton variant="outline" className="flex-1" onClick={closeCancel}>
                 Kembali
               </MButton>
               <MButton
@@ -493,7 +524,10 @@ export function AdminOrderDetail({ code }: { code: string }) {
                 className="flex-1"
                 loading={actions.cancel.isPending}
                 onClick={() =>
-                  actions.cancel.mutate({ code: order.code }, { onSuccess: () => setCancelOpen(false) })
+                  actions.cancel.mutate(
+                    { code: order.code, note: cancelNote.trim() || undefined },
+                    { onSuccess: closeCancel },
+                  )
                 }
               >
                 Batalkan pesanan
