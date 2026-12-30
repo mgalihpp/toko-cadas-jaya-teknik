@@ -20,7 +20,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthSplit panel="store" photo>
+    <AuthSplit photo>
       <AuthMobileHeader />
       <Suspense fallback={<LoginSkeleton />}>
         <LoginGate searchParams={searchParams} />
@@ -31,7 +31,7 @@ export function LoginPage({ searchParams }: { searchParams: SearchParams }) {
 
 export function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthSplit panel="store" photo>
+    <AuthSplit photo>
       <AuthMobileHeader />
       <Suspense fallback={<RegisterSkeleton />}>
         <RegisterGate searchParams={searchParams} />
@@ -42,7 +42,7 @@ export function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
 
 export function ForgotPasswordPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthSplit panel="store">
+    <AuthSplit>
       <AuthMobileHeader />
       <Suspense fallback={<ForgotPasswordSkeleton />}>
         <ForgotPasswordGate searchParams={searchParams} />
@@ -53,7 +53,7 @@ export function ForgotPasswordPage({ searchParams }: { searchParams: SearchParam
 
 export function ResetPasswordPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthSplit panel="store">
+    <AuthSplit>
       <AuthMobileHeader />
       <Suspense fallback={<ResetPasswordSkeleton />}>
         <ResetPasswordGate searchParams={searchParams} />
@@ -64,11 +64,13 @@ export function ResetPasswordPage({ searchParams }: { searchParams: SearchParams
 
 export function AdminLoginPage() {
   return (
-    <AuthSplit panel="admin">
-      <Suspense fallback={<AdminLoginSkeleton />}>
-        <AdminLoginGate />
-      </Suspense>
-    </AuthSplit>
+    <div className="flex flex-1 flex-col lg:items-center lg:justify-center lg:py-10">
+      <div className="flex w-full flex-1 flex-col lg:w-full lg:max-w-[460px] lg:flex-none lg:leading-[1.35]">
+        <Suspense fallback={<AdminLoginSkeleton />}>
+          <AdminLoginGate />
+        </Suspense>
+      </div>
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
   adminFormClass,
+  adminLoginPanelClass,
   AdminLoginIntro,
   AdminLoginNote,
   AuthDesktopTitle,
@@ -99,7 +100,7 @@ export function ResetPasswordSkeleton() {
 
 export function AdminLoginSkeleton() {
   return (
-    <div className="flex flex-1 flex-col lg:gap-4">
+    <div className={adminLoginPanelClass}>
       {status}
       <AdminLoginIntro />
       <div className={adminFormClass}>

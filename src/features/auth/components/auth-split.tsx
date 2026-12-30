@@ -7,30 +7,19 @@ import { ProductImage } from "@/features/catalog/components/product-image";
 import { getLatestProducts } from "@/features/home/data";
 import { cn } from "@/lib/utils";
 
-const PANELS = {
-  store: {
-    from: "from-brand-700",
-    title: "Belanja alat teknik tanpa tanya satu per satu",
-    text: "Lihat harga, spesifikasi, kondisi, dan stok. Pesan dan pantau pesananmu dari satu akun.",
-  },
-  admin: {
-    from: "from-brand-900",
-    title: "Kelola produk, stok, dan pesanan di satu tempat",
-    text: "Konfirmasi pembayaran, atur stok, dan lihat laporan penjualan Cadas Jaya Teknik.",
-  },
+const STORE_PANEL = {
+  title: "Belanja alat teknik tanpa tanya satu per satu",
+  text: "Lihat harga, spesifikasi, kondisi, dan stok. Pesan dan pantau pesananmu dari satu akun.",
 } as const;
 
 /** Di desktop: panel merek di kiri dan formulir di kanan. Di HP hanya `children`. */
 export function AuthSplit({
-  panel,
   photo = false,
   children,
 }: {
-  panel: keyof typeof PANELS;
   photo?: boolean;
   children: React.ReactNode;
 }) {
-  const { from, title, text } = PANELS[panel];
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
       {photo ? (
@@ -47,10 +36,7 @@ export function AuthSplit({
         </div>
       ) : null}
       {!photo ? <div
-        className={cn(
-          "hidden min-w-0 flex-1 flex-col justify-between gap-10 bg-linear-160 to-brand-500 p-12 lg:flex xl:p-16",
-          from,
-        )}
+        className="hidden min-w-0 flex-1 flex-col justify-between gap-10 bg-linear-160 from-brand-700 to-brand-500 p-12 lg:flex xl:p-16"
       >
         <Link href="/" className="flex w-fit items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -61,8 +47,8 @@ export function AuthSplit({
           </span>
         </Link>
         <div className="flex flex-col gap-3.5">
-          <p className="max-w-[520px] text-[38px] leading-[1.15] font-bold text-white xl:text-[44px]">{title}</p>
-          <p className="max-w-[480px] text-[17px] leading-[1.35] text-[#CFE4F6]">{text}</p>
+          <p className="max-w-[520px] text-[38px] leading-[1.15] font-bold text-white xl:text-[44px]">{STORE_PANEL.title}</p>
+          <p className="max-w-[480px] text-[17px] leading-[1.35] text-[#CFE4F6]">{STORE_PANEL.text}</p>
         </div>
         <Suspense fallback={<PhotoRow images={[]} />}>
           <LatestPhotos />

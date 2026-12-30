@@ -10,7 +10,7 @@ import { useScrollToFormError } from "@/lib/use-scroll-to-form-error";
 import { authErrorMessage } from "../lib";
 import { fieldErrorsOf, loginSchema, type FieldErrors, type LoginInput } from "../schemas";
 import { AuthField } from "./auth-field";
-import { adminFormClass, AdminLoginIntro, AdminLoginNote, AuthBanner } from "./auth-shell";
+import { adminFormClass, adminLoginPanelClass, AdminLoginIntro, AdminLoginNote, AuthBanner } from "./auth-shell";
 
 const NOT_ADMIN = "Akun ini tidak punya akses ke panel admin.";
 
@@ -57,7 +57,7 @@ export function AdminLoginForm() {
   }
 
   return (
-    <div className="flex flex-1 flex-col lg:gap-4">
+    <div className={adminLoginPanelClass}>
       <AdminLoginIntro />
       <form
         onSubmit={handleSubmit}

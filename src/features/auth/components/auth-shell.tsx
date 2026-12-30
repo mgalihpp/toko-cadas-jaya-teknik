@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 export const authFormClass = "flex flex-col gap-3.5 px-4 py-5 lg:gap-4 lg:p-0";
 export const adminFormClass =
   "relative z-10 mx-4 -mt-6 flex flex-col gap-3.5 rounded-2xl bg-white p-[18px] shadow-[0_8px_24px_rgba(10,40,70,.14)] lg:mx-0 lg:mt-0 lg:gap-4 lg:rounded-none lg:p-0 lg:shadow-none";
+export const adminLoginPanelClass =
+  "flex flex-1 flex-col lg:gap-5 lg:rounded-[12px] lg:border lg:border-ink-200 lg:bg-white lg:p-7 lg:shadow-[0_10px_30px_rgba(10,40,70,.14)]";
 export const authLabelClass = "text-[13px] font-medium text-ink-900";
 export const authInputClass = "flex h-12 items-center gap-2 rounded-[10px] bg-white px-3";
 export const authHintClass = "text-xs font-medium text-ink-500";
@@ -136,12 +138,7 @@ export function AdminLoginIntro() {
         <span className="lg:hidden">Panel Admin</span>
         <span className="hidden lg:inline">Masuk ke panel admin</span>
       </h1>
-      <p className="text-sm text-[#CFE4F6] lg:leading-[1.35] lg:text-ink-500">
-        <span className="lg:hidden">Masuk dengan akun pengelola toko.</span>
-        <span className="hidden lg:inline">
-          Khusus pengelola toko. Halaman admin tidak bisa dibuka tanpa masuk dulu.
-        </span>
-      </p>
+      <p className="text-sm text-[#CFE4F6] lg:hidden">Masuk dengan akun pengelola toko.</p>
     </div>
   );
 }
