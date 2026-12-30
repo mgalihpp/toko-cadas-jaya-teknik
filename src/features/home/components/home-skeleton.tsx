@@ -1,7 +1,6 @@
 import { ProductCardSkeleton } from "@/features/catalog";
 import { FEATURED_COUNT, RECOMMENDED_COUNT, USED_COUNT } from "../picks";
-import { HeroBanner } from "./hero-banner";
-import { DesktopHeroSkeleton } from "./home-desktop";
+import { StoreHeroBannerSkeleton } from "./store-hero-banner";
 import { HomeHeader, HomeNotice } from "./home-header";
 import {
   CategoryGrid,
@@ -31,12 +30,7 @@ export function HomeSkeleton() {
         <HomeNotice />
         <HomeHeader />
       </div>
-      <div className="lg:hidden">
-        <HeroBanner images={null} />
-      </div>
-      <div className="hidden lg:block">
-        <DesktopHeroSkeleton />
-      </div>
+      <StoreHeroBannerSkeleton />
 
       <CategoryGrid>
         <Tile href="/produk" label="Semua" glyph="all" />

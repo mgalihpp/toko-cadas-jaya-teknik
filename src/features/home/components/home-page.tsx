@@ -1,8 +1,8 @@
 ﻿import { catalogHref, ProductCard, type ProductCardData } from "@/features/catalog";
 import { resolveCategoryIcon } from "@/lib/category-icons";
 import { getCategories, getLatestProducts, getUsedPicks } from "../data";
-import { HeroBanner } from "./hero-banner";
-import { DesktopHero, DesktopSections } from "./home-desktop";
+import { DesktopSections } from "./home-desktop";
+import { StoreHeroBanner } from "./store-hero-banner";
 import { HomeHeader, HomeNotice } from "./home-header";
 import {
   CategoryGrid,
@@ -33,20 +33,13 @@ export async function HomePage() {
   const featured = mobileLatest.filter((p) => p.condition === "baru").slice(0, FEATURED);
   const featuredIds = new Set(featured.map((p) => p.id));
   const recommended = mobileLatest.filter((p) => !featuredIds.has(p.id)).slice(0, 6);
-  const heroImages = latest.flatMap((p) => (p.image ? [p.image] : [])).slice(0, 3);
-
   return (
     <div className="flex flex-col">
       <div className="sticky top-0 z-30 lg:hidden">
         <HomeNotice />
         <HomeHeader />
       </div>
-      <div className="lg:hidden">
-        <HeroBanner images={heroImages} />
-      </div>
-      <div className="hidden lg:block">
-        <DesktopHero latest={latest} used={used.items} />
-      </div>
+      <StoreHeroBanner />
 
       <CategoryGrid>
         <Tile href="/produk" label="Semua" glyph="all" />
